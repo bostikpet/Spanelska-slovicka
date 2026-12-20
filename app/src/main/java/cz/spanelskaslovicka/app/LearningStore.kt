@@ -9,7 +9,7 @@ import org.json.JSONArray
 
 data class Question(val id: String, val prompt: String, val answers: List<String>, val options: List<String>, val correctIndex: Int, val direction: String)
 data class ActiveTest(val direction: String, val mode: String, val ids: List<String>, val position: Int, val results: List<String>, val practice: Boolean)
-class LearningStore(context: Context) : SQLiteOpenHelper(context, "learning.sqlite", null, 2) {
+class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLiteOpenHelper(context, dbName, null, 2) {
     private val app = context.applicationContext
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE progress(qid TEXT NOT NULL, mode TEXT NOT NULL, stage INTEGER NOT NULL, due INTEGER NOT NULL, last_day INTEGER, PRIMARY KEY(qid,mode))")
