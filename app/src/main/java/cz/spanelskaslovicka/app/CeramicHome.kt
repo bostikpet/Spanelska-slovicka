@@ -98,6 +98,10 @@ internal class CeramicHome(
             setOnClickListener { if (root.isAttachedToWindow) click() }
         }
 
+    fun picker(label: String, click: () -> Unit) {
+        body.addView(action(label,R.drawable.ceramic_book_open,selected,ink,16f,click), full(8))
+    }
+
     fun resume(test: ActiveTest, click: () -> Unit) {
         val card = column().apply {
             background = box(blue,19)

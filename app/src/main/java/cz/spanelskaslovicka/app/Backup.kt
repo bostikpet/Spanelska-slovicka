@@ -16,12 +16,12 @@ class Backup(private val store: LearningStore) {
         "active" to listOf("id","direction","mode","ids","position","results","practice"),
         "history" to listOf("id","qid","mode","result","day","practice")
     )
-    private val idPattern = Regex("[0-9a-f]{24}")
+    private val idPattern = Regex("[0-9a-f]{24}|[a-z0-9_]+:(es-cs|cs-es):[a-zA-Z0-9_-]+")
     private val maxBytes = 32 * 1024 * 1024
 
     fun encode(): ByteArray {
         val content = JSONObject().put("created", System.currentTimeMillis())
-            .put("dictionary", store.lexicon.version).put("profile", store.profile())
+            .put("dictionary", store.backupVersion).put("profile", store.profile())
             .put("learning", store.exportData()).toString()
         return JSONObject().put("version", 2).put("payload", content)
             .put("sha256", content.byteInputStream().sha256()).toString().toByteArray()
@@ -81,6 +81,12 @@ class Backup(private val store: LearningStore) {
         val p = s.profile
         require((p.get("name") as String).isNotBlank() && p.getString("mode") in Session.modes)
         for (m in Session.modes) require(p.getString(m) in Session.directions)
+        if (p.has("source")) require(p.get("source") is String && p.getString("source").matches(Regex("[a-z0-9_]+")))
+        if (p.has("bookDirection")) require(p.getString("bookDirection") in listOf("cs-es","es-cs"))
+        for (key in p.keys()) if (key.startsWith("lessons:")) {
+            val lessons = p.getJSONArray(key)
+            for (i in 0 until lessons.length()) require(lessons.get(i) is Int && lessons.getInt(i) >= 0)
+        }
         val reports = p.getJSONArray("reports")
         for (i in 0 until reports.length()) {
             val report = reports.getJSONObject(i)
@@ -88,7 +94,7 @@ class Backup(private val store: LearningStore) {
                 report.get("note") is String && report.get("answers") is JSONArray &&
                 (!report.has("time") || report.get("time") is Number))
         }
-        val sameDictionary = s.dictionary == store.lexicon.version
+        val sameDictionary = s.dictionary == store.backupVersion
         for ((table, fields) in columns) {
             val rows = s.learning.getJSONArray(table)
             require(rows.length() <= if (table == "active") 1 else 500000)

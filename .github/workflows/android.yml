@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check approved project rules and assign update version
         run: |
-          test "$(git hash-object AGENTS.md)" = '849a1531e5d373b4a116a61ad7cb6b5adb436156'
+          test "$(git hash-object AGENTS.md)" = '4e9ee1a2dc7b46819a743bfa5c6a0bee0d2f06c1'
           echo "SPAN_VERSION_CODE=$((20 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           python3 tools/check_database.py
       - uses: actions/setup-java@v4
@@ -63,6 +63,7 @@ jobs:
           grep -F "launchable-activity: name='cz.spanelskaslovicka.app.MainActivity'" "$RUNNER_TEMP/badging"
           ! grep -F "android.permission.INTERNET" "$RUNNER_TEMP/badging" || exit 1
           unzip -p "$apk" assets/slovicka.sqlite | cmp database/slovicka.sqlite -
+          unzip -p "$apk" assets/books/fiesta_1_v3.json | cmp app/src/main/assets/books/fiesta_1_v3.json -
           sha256sum "$apk"
       - name: Audit release manifest, dependencies and dictionary
         shell: bash
@@ -80,6 +81,7 @@ jobs:
           done
           grep -F "versionCode='$SPAN_VERSION_CODE'" "$RUNNER_TEMP/manifest"
           unzip -p "$apk" assets/slovicka.sqlite | cmp database/slovicka.sqlite -
+          unzip -p "$apk" assets/books/fiesta_1_v3.json | cmp app/src/main/assets/books/fiesta_1_v3.json -
           sha256sum "$apk"
       - uses: actions/upload-artifact@v4
         with:
@@ -141,7 +143,7 @@ jobs:
     if: >-
       always() && !cancelled() && needs.build.result == 'success' &&
       ((github.event_name == 'pull_request' && github.base_ref == 'main') ||
-       (needs.sign.result == 'success' && contains(github.event.head_commit.message, '[release-v0.7.1]')))
+       (needs.sign.result == 'success' && contains(github.event.head_commit.message, '[release-v0.8.0]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -160,8 +162,8 @@ jobs:
       - name: Verify the previous public APK before the upgrade test
         if: github.event_name == 'push'
         run: |
-          curl -fsSL --retry 2 https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.7.0/Spanelska-release.apk -o previous.apk
-          echo "252885049ae8053860e12332eaeb2ba509d541713870083ed0bee43bb692e296  previous.apk" | sha256sum -c -
+          curl -fsSL --retry 2 https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.7.1/Spanelska-release.apk -o previous.apk
+          echo "6712f99eebeb62fdf70533b98845a627b9775becf3acf37916f0bc5695adf860  previous.apk" | sha256sum -c -
           for apk in previous.apk apk/Spanelska-release.apk; do
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" |
               grep -Fx "Signer #1 certificate SHA-256 digest: 6da88eaaeab04211c35c69ecbb5ce0c8e04fa241d5d13443acd0b2bdc4fe2be1"
@@ -195,7 +197,7 @@ jobs:
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.repository == 'bostikpet/Spanelska-slovicka' &&
-      contains(github.event.head_commit.message, '[release-v0.7.1]')
+      contains(github.event.head_commit.message, '[release-v0.8.0]')
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -204,7 +206,7 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: spanelska-signed-${{ github.run_number }}
-      - name: Verify the exact signed APK and publish v0.7.1
+      - name: Verify the exact signed APK and publish v0.8.0
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -215,8 +217,8 @@ jobs:
           "$tools/apksigner" verify --verbose --print-certs Spanelska-release.apk > verified.txt
           cmp certificate.txt verified.txt
           "$tools/aapt" dump badging Spanelska-release.apk > manifest.txt
-          grep -F "package: name='cz.spanelskaslovicka.app'" manifest.txt | grep -F "versionName='0.7.1'"
-          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v0.7.1" --jq '[.[] | select(.ref=="refs/tags/v0.7.1")] | length')" = 0
-          gh release create v0.7.1 Spanelska-release.apk SHA256SUMS certificate.txt \
-            --target "$GITHUB_SHA" --title "Španělská slovíčka 0.7.1" \
-            --notes "Nová hlavní obrazovka Slovníček ve stylu Andaluská keramika se světlým a tmavým režimem. Stáhněte Spanelska-release.apk a nainstalujte přes podepsanou verzi 0.7.0 bez odinstalace. Doporučujeme předem exportovat zálohu."
+          grep -F "package: name='cz.spanelskaslovicka.app'" manifest.txt | grep -F "versionName='0.8.0'"
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v0.8.0" --jq '[.[] | select(.ref=="refs/tags/v0.8.0")] | length')" = 0
+          gh release create v0.8.0 Spanelska-release.apk SHA256SUMS certificate.txt \
+            --target "$GITHUB_SHA" --title "Španělská slovíčka 0.8.0" \
+            --notes "Offline Fiesta 1, výběr lekcí a samostatný pokrok. Obsah učebnice není kompletně jazykově ověřen. Stáhněte Spanelska-release.apk a nainstalujte přes podepsanou verzi 0.7.1 bez odinstalace. Doporučujeme předem exportovat zálohu."
