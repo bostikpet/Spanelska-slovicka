@@ -23,9 +23,10 @@
     "JVM passed: existing 20 checks + mixed quotas, unique selection, shuffle, grading, intervals. UI wiring pending.",
     "Data layer compiled against Android 35. SQLite migration fixture and dictionary hash passed. Backup v2, profile and practice need Android integration tests.",
     "All app Kotlin compiled against SDK 35. UI, six modes, resume and backup preview connected. Legacy reports without timestamps accepted.",
-    "RegressionRunner and application compiled against SDK 35. Guard pins refreshed for user-requested AGENTS update. Workflow YAML and offline test syntax checked."
+    "RegressionRunner and application compiled against SDK 35. Guard pins refreshed for user-requested AGENTS update. Workflow YAML and offline test syntax checked.",
+    "PR 5 merged c082686: Android CI 50653697883 passed including emulator API 30, all six modes, rollback, v1/v2, isolated database transfer and process restart. Guard 50653697906 passed."
   ],
-  "next": "PR emulator suite then production upgrade from v0.6.0 and public verification",
-  "phase": 4,
+  "next": "Watch main run 50654420027, verify published APK and tag independently. Do not rebuild unless a specific check fails.",
+  "phase": 5,
   "status": "v0.7.0 in progress"
 }
