@@ -19,8 +19,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
       - run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
+      - name: Verify debug APK and packaged dictionary
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -F "package: name='cz.spanelskaslovicka.app'" "$RUNNER_TEMP/badging"
+          grep -F "launchable-activity: name='cz.spanelskaslovicka.app.MainActivity'" "$RUNNER_TEMP/badging"
+          ! grep -F "android.permission.INTERNET" "$RUNNER_TEMP/badging" || exit 1
+          unzip -p "$apk" assets/slovicka.sqlite | cmp database/slovicka.sqlite -
+          sha256sum "$apk"
       - uses: actions/upload-artifact@v4
         with:
           name: spanelska-debug
