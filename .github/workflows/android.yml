@@ -11,7 +11,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/check_database.py
+      - name: Check approved project rules and assign update version
+        run: |
+          test "$(git hash-object AGENTS.md)" = '43667b5e03c8e0f13168cefbf64d9fa3f9fa5355'
+          echo "SPAN_VERSION_CODE=$((6 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          python3 tools/check_database.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -63,6 +67,7 @@ jobs:
             if grep '^uses-permission' "$RUNNER_TEMP/manifest"; then exit 1; fi
             if [[ "$file" == "$apk" ]] && grep '^application-debuggable' "$RUNNER_TEMP/manifest"; then exit 1; fi
           done
+          grep -F "versionCode='$SPAN_VERSION_CODE'" "$RUNNER_TEMP/manifest"
           unzip -p "$apk" assets/slovicka.sqlite | cmp database/slovicka.sqlite -
           sha256sum "$apk"
       - uses: actions/upload-artifact@v4
@@ -74,4 +79,48 @@ jobs:
         with:
           name: spanelska-debug
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    if: github.repository == 'bostikpet/Spanelska-slovicka' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected
+    environment: android-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: spanelska-release-unsigned
+          path: unsigned
+      - name: Sign on isolated runner and verify pinned identity
+        shell: bash
+        env:
+          SIGNING_STORE: ${{ secrets.SPAN_KEYSTORE_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.SPAN_STORE_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.SPAN_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$SIGNING_PASSWORD" && test -n "$SIGNING_STORE" || exit 1
+          [[ "$EXPECTED_CERT" =~ ^[0-9a-f]{64}$ ]]
+          dir=$(mktemp -d)
+          trap 'rm -f "$dir/key.p12"; rmdir "$dir"' EXIT
+          printf '%s' "$SIGNING_STORE" | base64 --decode > "$dir/key.p12"
+          unset SIGNING_STORE
+          actual=$(keytool -exportcert -alias spanelska -keystore "$dir/key.p12" -storepass:env SIGNING_PASSWORD | sha256sum | cut -d' ' -f1)
+          test "$actual" = "$EXPECTED_CERT"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$dir/key.p12" --ks-key-alias spanelska --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --out Spanelska-release.apk unsigned/app-release-unsigned.apk
+          unset SIGNING_PASSWORD
+          "$signer" verify --verbose --print-certs Spanelska-release.apk > certificate.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT" certificate.txt
+          sha256sum Spanelska-release.apk > SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: spanelska-signed-${{ github.run_number }}
+          path: |
+            Spanelska-release.apk
+            SHA256SUMS
+            certificate.txt
           if-no-files-found: error
