@@ -9,7 +9,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.LocaleList
-import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import java.util.Calendar
@@ -32,7 +31,6 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!night) setTheme(android.R.style.Theme_Material_Light_NoActionBar)
-        window.statusBarColor = Color.rgb(19,63,49)
         home()
     }
 
@@ -42,6 +40,7 @@ class MainActivity : Activity() {
     }
 
     private fun screen() {
+        window.statusBarColor = Color.rgb(19,63,49)
         atHome = false
         currentFocus?.let { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(it.windowToken,0) }
         val pad = dp(20)
@@ -113,46 +112,24 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun select(options: List<Pair<String,String>>, current: String, changed: (String) -> Unit) {
-        val group = RadioGroup(this)
-        for ((key,title) in options) {
-            val radio = RadioButton(this).apply {
-                id = View.generateViewId()
-                text = title
-                textSize = 17f
-                setTextColor(ink)
-                minHeight = dp(48)
-                buttonTintList = ColorStateList.valueOf(accent)
-                tag = key
-            }
-            group.addView(radio)
-            if (key == current) group.check(radio.id)
-        }
-        group.setOnCheckedChangeListener { g,id -> changed(g.findViewById<RadioButton>(id).tag as String) }
-        panel.addView(group)
-    }
-
     private fun home() {
         val profile = store.profile()
         val name = profile.getString("name")
         if(name.isBlank()) { nameScreen(); return }
         screen()
         atHome = true
-        label("¡Hola, $name!",28f)
+        val ui = CeramicHome(this, panel, night, name)
         if (store.reconcile() > 0) notice("Nedostupné otázky byly přeskočeny. Historie zůstala zachována.")
         val active = store.active()
-        if (active != null) {
-            progress(active)
-            button(if (active.position < active.ids.size) "Pokračovat v testu" else "Zobrazit výsledky",true) { questionScreen() }
-        }
+        if (active != null) ui.resume(active) { questionScreen() }
         val mode = profile.getString("mode")
-        label("Způsob odpovědi",16f,accent)
-        select(listOf("choice" to "Výběr ze tří", "write" to "Ruční psaní"),mode) {
+        ui.select("Způsob odpovědi", R.drawable.ceramic_pen_line, true,
+            listOf("choice" to "Výběr ze tří", "write" to "Ruční psaní"),mode) {
             store.saveProfile(profile.put("mode",it))
             home()
         }
-        label("Směr překladu",16f,accent)
-        select(listOf("es-cs" to "Španělština → čeština", "cs-es" to "Čeština → španělština",
+        ui.select("Směr překladu", R.drawable.ceramic_arrow_left_right, false,
+            listOf("es-cs" to "Španělština → čeština", "cs-es" to "Čeština → španělština",
             "mixed" to "Oba směry"),profile.getString(mode)) { store.saveProfile(profile.put(mode,it)) }
         fun begin(practice: Boolean) {
             fun start() {
@@ -163,10 +140,7 @@ class MainActivity : Activity() {
                 confirm("Ukončit rozpracovaný test?", "Dosavadní odpovědi zůstanou uložené.", "Zahájit nový") { start() }
             else start()
         }
-        button(if (active == null) "Zahájit test · 20 slovíček" else "Nový test",active==null) { begin(false) }
-        button("Procvičit známá slovíčka") { begin(true) }
-        button("Slovník") { dictionaryScreen() }
-        button("Nastavení a výsledky") { settingsScreen() }
+        ui.actions(active != null, ::begin, ::dictionaryScreen, ::settingsScreen)
     }
     private fun dictionaryScreen() {
         screen(); label("Slovník",28f)

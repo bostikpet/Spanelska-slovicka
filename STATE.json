@@ -12,20 +12,47 @@
     "environment": "android-release",
     "branch": "main",
     "trigger": "protected main push after successful build",
-    "versionCode": "6 + GITHUB_RUN_NUMBER in Android CI",
+    "versionCode": "20 + GITHUB_RUN_NUMBER",
     "owner_setup": "docs/RELEASE.md",
     "provisioned": true,
     "owner_tool": "OpenSSL in Termux, no local JVM required",
     "source": "Owner confirmed external backup. Environment secrets and certificate pin verified by successful production signing job 156288661580."
   },
-  "branch": "update-v070",
+  "branch": "design/andaluska-keramika",
   "update070": [
     "JVM passed: existing 20 checks + mixed quotas, unique selection, shuffle, grading, intervals. UI wiring pending.",
     "Data layer compiled against Android 35. SQLite migration fixture and dictionary hash passed. Backup v2, profile and practice need Android integration tests.",
     "All app Kotlin compiled against SDK 35. UI, six modes, resume and backup preview connected. Legacy reports without timestamps accepted.",
-    "RegressionRunner and application compiled against SDK 35. Guard pins refreshed for user-requested AGENTS update. Workflow YAML and offline test syntax checked."
+    "RegressionRunner and application compiled against SDK 35. Guard pins refreshed for user-requested AGENTS update. Workflow YAML and offline test syntax checked.",
+    "PR 5 merged c082686: Android CI 50653697883 passed including emulator API 30, all six modes, rollback, v1/v2, isolated database transfer and process restart. Guard 50653697906 passed.",
+    "Production CI 50654420027 and guard 50654420038 passed on main. API 30 offline upgrade over original signed v0.6.0 retained profile and test progress. Verified public APK checksum, signatures v1/v2/v3, previous certificate, dictionary bytes and tag after download."
   ],
-  "next": "PR emulator suite then production upgrade from v0.6.0 and public verification",
-  "phase": 4,
-  "status": "v0.7.0 in progress"
+  "next": "Review ceramic-home emulator images and PR checks before merge. Verify signed upgrade from 0.7.0.",
+  "phase": 6,
+  "status": "0.7.1 candidate",
+  "release": {
+    "tag": "v0.7.0",
+    "versionCode": 36,
+    "commit": "c0826869b91c4b0a1c5596976ff2e02fab67ad3d",
+    "run": 50654420027,
+    "signed": true,
+    "url": "https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.7.0/Spanelska-release.apk",
+    "apk_sha256": "252885049ae8053860e12332eaeb2ba509d541713870083ed0bee43bb692e296",
+    "certificate_sha256": "6da88eaaeab04211c35c69ecbb5ce0c8e04fa241d5d13443acd0b2bdc4fe2be1"
+  },
+  "not_verified": [
+    "Physical devices, OEM keyboards or Play Protect outcome",
+    "Visual comparison across screen sizes; automated checks exercised both modes on API 30",
+    "Database transfer tested between isolated SQLite stores on the emulator, not two physical phones"
+  ],
+  "home_design": {
+    "variant": "4 – Andaluská keramika",
+    "scope": "Native home view only, offline assets, light and dark palettes, compact layout",
+    "checks": [
+      "AAPT2 resource compilation and static linking",
+      "Kotlin against SDK 35",
+      "Home string preservation and font sample coverage"
+    ],
+    "pending": "APK, emulator and device checks, full regression, release"
+  }
 }

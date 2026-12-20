@@ -141,7 +141,7 @@ jobs:
     if: >-
       always() && !cancelled() && needs.build.result == 'success' &&
       ((github.event_name == 'pull_request' && github.base_ref == 'main') ||
-       (needs.sign.result == 'success' && contains(github.event.head_commit.message, '[release-v0.7.0]')))
+       (needs.sign.result == 'success' && contains(github.event.head_commit.message, '[release-v0.7.1]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -160,8 +160,8 @@ jobs:
       - name: Verify the previous public APK before the upgrade test
         if: github.event_name == 'push'
         run: |
-          curl -fsSL --retry 2 https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.6.0/Spanelska-release.apk -o previous.apk
-          echo "49ac666eb532417c54746ce44b31b40aa42f7629fbd0be93adabfb0405e7c978  previous.apk" | sha256sum -c -
+          curl -fsSL --retry 2 https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.7.0/Spanelska-release.apk -o previous.apk
+          echo "252885049ae8053860e12332eaeb2ba509d541713870083ed0bee43bb692e296  previous.apk" | sha256sum -c -
           for apk in previous.apk apk/Spanelska-release.apk; do
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" |
               grep -Fx "Signer #1 certificate SHA-256 digest: 6da88eaaeab04211c35c69ecbb5ce0c8e04fa241d5d13443acd0b2bdc4fe2be1"
@@ -176,12 +176,26 @@ jobs:
           disable-animations: true
           script: python3 tests/offline_apk.py apk/*.apk
 
+      # Small PR previews remain accessible through the Checks API without artifact storage access.
+      - name: Include synthetic test screen previews in PR checks
+        if: github.event_name == 'pull_request' && !cancelled()
+        run: |
+          java tests/HomePreview.java phone phone-light compact compact-bottom
+      - name: Save emulator screenshots for visual review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ceramic-home
+          path: screenshots/*.png
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     needs: [sign, offline]
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.repository == 'bostikpet/Spanelska-slovicka' &&
-      contains(github.event.head_commit.message, '[release-v0.7.0]')
+      contains(github.event.head_commit.message, '[release-v0.7.1]')
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -190,7 +204,7 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: spanelska-signed-${{ github.run_number }}
-      - name: Verify the exact signed APK and publish v0.7.0
+      - name: Verify the exact signed APK and publish v0.7.1
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -201,8 +215,8 @@ jobs:
           "$tools/apksigner" verify --verbose --print-certs Spanelska-release.apk > verified.txt
           cmp certificate.txt verified.txt
           "$tools/aapt" dump badging Spanelska-release.apk > manifest.txt
-          grep -F "package: name='cz.spanelskaslovicka.app'" manifest.txt | grep -F "versionName='0.7.0'"
-          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v0.7.0" --jq '[.[] | select(.ref=="refs/tags/v0.7.0")] | length')" = 0
-          gh release create v0.7.0 Spanelska-release.apk SHA256SUMS certificate.txt \
-            --target "$GITHUB_SHA" --title "Španělská slovíčka 0.7.0" \
-            --notes "Smíšené testy, ruční psaní, oddělené procvičování, širší zálohy a nové rozhraní. Stáhněte Spanelska-release.apk a nainstalujte přes podepsanou verzi 0.6.0 bez odinstalace. Doporučujeme předem exportovat zálohu."
+          grep -F "package: name='cz.spanelskaslovicka.app'" manifest.txt | grep -F "versionName='0.7.1'"
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v0.7.1" --jq '[.[] | select(.ref=="refs/tags/v0.7.1")] | length')" = 0
+          gh release create v0.7.1 Spanelska-release.apk SHA256SUMS certificate.txt \
+            --target "$GITHUB_SHA" --title "Španělská slovíčka 0.7.1" \
+            --notes "Nová hlavní obrazovka Slovníček ve stylu Andaluská keramika se světlým a tmavým režimem. Stáhněte Spanelska-release.apk a nainstalujte přes podepsanou verzi 0.7.0 bez odinstalace. Doporučujeme předem exportovat zálohu."
