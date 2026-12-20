@@ -18,10 +18,26 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.14.4'
+          cache-disabled: true
       - run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
-      - run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
+      - name: Build and test both variants with reviewed runtime dependencies
+        run: |
+          cat > "$RUNNER_TEMP/audit.gradle" <<'EOF'
+          gradle.projectsEvaluated {
+              def app = gradle.rootProject.project(':app')
+              app.tasks.register('auditRuntime') {
+                  doLast {
+                      def allowed = ['org.jetbrains.kotlin:kotlin-stdlib:2.0.21', 'org.jetbrains:annotations:13.0']
+                      def actual = app.configurations.releaseRuntimeClasspath.resolvedConfiguration.resolvedArtifacts.collect { it.moduleVersion.id.toString() }
+                      println actual
+                      if (actual.sort() != allowed.sort()) throw new GradleException("Review changed runtime dependencies: $actual")
+                  }
+              }
+          }
+          EOF
+          gradle -I "$RUNNER_TEMP/audit.gradle" --no-daemon --no-build-cache -Pkotlin.incremental=false :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease :app:testReleaseUnitTest :app:auditRuntime
       - name: Verify debug APK and packaged dictionary
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
@@ -33,6 +49,27 @@ jobs:
           ! grep -F "android.permission.INTERNET" "$RUNNER_TEMP/badging" || exit 1
           unzip -p "$apk" assets/slovicka.sqlite | cmp database/slovicka.sqlite -
           sha256sum "$apk"
+      - name: Audit release manifest, dependencies and dictionary
+        shell: bash
+        run: |
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -c 4 "$apk"
+          for file in "$apk" app/build/outputs/apk/debug/app-debug.apk; do
+            "$tools/aapt" dump badging "$file" > "$RUNNER_TEMP/manifest"
+            grep -F "package: name='cz.spanelskaslovicka.app'" "$RUNNER_TEMP/manifest"
+            grep -Fx "sdkVersion:'23'" "$RUNNER_TEMP/manifest"
+            grep -Fx "targetSdkVersion:'34'" "$RUNNER_TEMP/manifest"
+            if grep '^uses-permission' "$RUNNER_TEMP/manifest"; then exit 1; fi
+            if [[ "$file" == "$apk" ]] && grep '^application-debuggable' "$RUNNER_TEMP/manifest"; then exit 1; fi
+          done
+          unzip -p "$apk" assets/slovicka.sqlite | cmp database/slovicka.sqlite -
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spanelska-release-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: spanelska-debug
