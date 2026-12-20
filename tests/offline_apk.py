@@ -58,6 +58,16 @@ def install(apk):
         raise RuntimeError("APK installation failed")
 
 
+def snapshot(name):
+    find("Slovníček")
+    os.makedirs("screenshots", exist_ok=True)
+    png = subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=20)
+    if not png.startswith(b"\x89PNG"):
+        raise RuntimeError("Missing emulator screenshot")
+    with open(f"screenshots/{name}.png", "wb") as file:
+        file.write(png)
+
+
 def main(apk):
     if not adb("get-serialno").startswith("emulator-"):
         raise RuntimeError("Disposable emulator required")
@@ -81,6 +91,8 @@ def main(apk):
     tap("android.widget.EditText")
     shell("input", "text", "Offline")
     tap("Uložit")
+    if not upgrade:
+        snapshot("new")
     tap("Zahájit test · 20 slovíček")
     find("Otázka 1 / 20")
     tap("Nevím")
@@ -91,6 +103,7 @@ def main(apk):
     start()
     find("¡Hola, Offline!")
     find("Test · 1 z 20 hotovo")
+    snapshot("light")
     tap("Nový test")
     tap("Zrušit")
     find("Test · 1 z 20 hotovo")
@@ -144,6 +157,21 @@ def main(apk):
     find("Test · 0 z 20 hotovo")
     if find("Oba směry").get("checked") != "true":
         raise RuntimeError("Mode did not persist")
+    snapshot("dark")
+    shell("wm", "density", "420")
+    shell("am", "force-stop", PACKAGE)
+    start()
+    snapshot("phone")
+    shell("settings", "put", "system", "font_scale", "1.3")
+    shell("wm", "density", "520")
+    shell("am", "force-stop", PACKAGE)
+    start()
+    snapshot("compact")
+    shell("input", "swipe", "540", "1600", "540", "300", "500")
+    find("Nastavení a výsledky")
+    time.sleep(0.5)
+    with open("screenshots/compact-bottom.png", "wb") as file:
+        file.write(subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=20))
     print("Offline quiz, backup, process restart, night mode and replacement passed. Upgrade:", upgrade)
 
 

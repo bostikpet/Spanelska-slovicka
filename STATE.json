@@ -27,9 +27,9 @@
     "PR 5 merged c082686: Android CI 50653697883 passed including emulator API 30, all six modes, rollback, v1/v2, isolated database transfer and process restart. Guard 50653697906 passed.",
     "Production CI 50654420027 and guard 50654420038 passed on main. API 30 offline upgrade over original signed v0.6.0 retained profile and test progress. Verified public APK checksum, signatures v1/v2/v3, previous certificate, dictionary bytes and tag after download."
   ],
-  "next": "Verify home on small and large displays, large fonts, light/dark modes and active test flows on Android. Physical Android 16 checks: actual IME locale switching and readability on small and large displays. Use published APK, preserve applicationId, owner key and increment versionCode beyond 36.",
+  "next": "Review ceramic-home emulator images and PR checks before merge. Verify signed upgrade from 0.7.0.",
   "phase": 6,
-  "status": "home_design_4_unreleased",
+  "status": "0.7.1 candidate",
   "release": {
     "tag": "v0.7.0",
     "versionCode": 36,
