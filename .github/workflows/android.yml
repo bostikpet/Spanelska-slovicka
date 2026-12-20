@@ -24,7 +24,7 @@ jobs:
           run-id: 50662742138
           github-token: ${{ github.token }}
       - run: |
-          java tests/HomePreview.java phone phone-light compact compact-bottom light new dark | cut -d' ' -f3- | while read -r name data; do
+          java tests/HomePreview.java phone phone-light compact compact-bottom light new dark | sed 's/^.*preview:://' | while read -r name data; do
             echo "$data" | fold -w 3700 > "$name"
           done
       - run: |
