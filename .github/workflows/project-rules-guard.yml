@@ -14,3 +14,5 @@ jobs:
         shell: bash
         run: |
           test "$(git hash-object AGENTS.md)" = '43667b5e03c8e0f13168cefbf64d9fa3f9fa5355'
+
+# Harmless ownership test; do not merge.
