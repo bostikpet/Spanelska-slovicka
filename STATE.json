@@ -1,6 +1,6 @@
 {
   "phase": 4,
-  "status": "debug_apk_ready_for_device_testing",
+  "status": "release_built_awaiting_owner_signing",
   "verified": [
     "dictionary SHA256 and integrity",
     "13 JVM session checks",
@@ -12,7 +12,12 @@
     "Project rules guard 50620332864 on 526d891",
     "Project rules guard 50620592891 on c3759fd",
     "Android CI assembleDebug and testDebugUnitTest passed",
-    "apksigner verify, package, launcher, no INTERNET permission, byte-identical packaged dictionary"
+    "apksigner verify, package, launcher, no INTERNET permission, byte-identical packaged dictionary",
+    "Project rules guard 50621457429; Android CI 50621457452 debug and release builds and JVM tests passed",
+    "Both APKs minSdk 23 targetSdk 34 no permissions; release non-debuggable, aligned, dictionary unchanged",
+    "Runtime Kotlin stdlib 2.0.21 and JetBrains annotations 13.0 matched reviewed list, no matching GitHub advisories at review",
+    "Gradle 8.14.4 addresses GHSA-mqwm-5m85-gmcv and GHSA-w78c-w6vf-rw82. Kotlin plugin GHSA-r937-wjx7-w2jp mitigated by disabling cache restore and incremental compilation, plugin not patched",
+    "Local signing helper tested twice with disposable fixture, same certificate verified"
   ],
   "not_verified": [
     "Installation and offline UI on Android",
@@ -20,7 +25,7 @@
     "Backup restore and APK update",
     "Release signing"
   ],
-  "next": "Install app-debug.apk on Android and check offline quiz, resume, backup and restore before release.",
+  "next": "Owner signs offline per docs/RELEASE.md, backs up key, records public certificate fingerprint and tests installation with Play Protect enabled.",
   "codex_used": true,
   "branch": "import-v060",
   "archive_sha256": "da6c972cd8d7e757d87252c20eb687e438d1acc908c5bad908160b7eb486c1cb",
@@ -45,5 +50,13 @@
     "zip_sha256": "188e627cfa9effb19874b0847e9f5afea5e946695cabe1b77466ec75c419ff55",
     "file": "app-debug.apk",
     "local_download": "HTTP 403 on artifact storage"
+  },
+  "release": {
+    "run": 50621457452,
+    "commit": "a7ea297",
+    "artifact": "https://github.com/bostikpet/Spanelska-slovicka/actions/runs/50621457452/artifacts/17364670904",
+    "zip_sha256": "e4300e7e6df0f2b0f7fd803f4ec9161d4dad0611deed28581a5ca1901e2dae46",
+    "signed": false,
+    "blocker": "Owner-controlled release key required. Debug install reported blocked by Play Protect."
   }
 }
