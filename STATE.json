@@ -1,6 +1,6 @@
 {
   "phase": 4,
-  "status": "automatic_signing_prepared_awaiting_owner_setup",
+  "status": "owner_setup_reported_release_verification_pending",
   "verified": [
     "dictionary SHA256 and integrity",
     "13 JVM session checks",
@@ -28,11 +28,9 @@
     "Installation and offline UI on Android",
     "SQLiteOpenHelper integration on device",
     "Backup restore and APK update",
-    "Release signing",
-    "Termux device and live GitHub environment provisioning",
-    "Owner key backup outside GitHub and first signed main artifact"
+    "Release signing"
   ],
-  "next": "Use docs/RELEASE.md step 3 with existing Termux login. Verify owner backup and environment secrets before protected merge.",
+  "next": "Merge after required reviews and successful checks. Verify main signature, offline restore and signed GitHub Release v0.6.0.",
   "codex_used": true,
   "branch": "import-v060",
   "archive_sha256": "da6c972cd8d7e757d87252c20eb687e438d1acc908c5bad908160b7eb486c1cb",
@@ -64,7 +62,7 @@
     "artifact": "https://github.com/bostikpet/Spanelska-slovicka/actions/runs/50621457452/artifacts/17364670904",
     "zip_sha256": "e4300e7e6df0f2b0f7fd803f4ec9161d4dad0611deed28581a5ca1901e2dae46",
     "signed": false,
-    "blocker": "Owner-controlled release key required. Debug install reported blocked by Play Protect."
+    "blocker": "Previous unsigned artifact only. First production signing requires protected main push."
   },
   "signing": {
     "environment": "android-release",
@@ -72,7 +70,8 @@
     "trigger": "protected main push after successful build",
     "versionCode": "6 + GITHUB_RUN_NUMBER in Android CI",
     "owner_setup": "docs/RELEASE.md",
-    "provisioned": false,
-    "owner_tool": "OpenSSL in Termux, no local JVM required"
+    "provisioned": true,
+    "owner_tool": "OpenSSL in Termux, no local JVM required",
+    "source": "Owner confirmed successful Termux setup and external backup. Environment restricted to main. Integration cannot list secrets (403). Verify by signing on main."
   }
 }
