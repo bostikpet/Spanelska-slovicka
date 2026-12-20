@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import shutil
+import stat
 import tempfile
 import warnings
 
@@ -83,12 +85,47 @@ def create_store(key, password):
                         "-iter", "100000", "-passin", "env:LOCAL_STORE_PASS",
                         "-passout", "env:LOCAL_STORE_PASS", data=cert, password=password)
     certificate(store, password)
-    # Publish only a complete encrypted file. link refuses even a racing writer.
-    with tempfile.NamedTemporaryFile(dir=key.parent) as tmp:
-        tmp.write(store)
-        tmp.flush()
-        os.fsync(tmp.fileno())
-        os.link(tmp.name, key)
+    write_new(key, store, private=True)
+
+
+def write_new(path, data, *, private=False):
+    """Exclusive creation, including on Android builds without hard links."""
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        raise SystemExit("Soubor již existuje. Nebyl přepsán.") from None
+    created = None
+    try:
+        try:
+            created = os.fstat(fd)
+            if private:
+                require(stat.S_IMODE(created.st_mode) == 0o600, "Neplatná práva souboru klíče.")
+            remaining = memoryview(data)
+            while remaining:
+                n = os.write(fd, remaining)
+                if n <= 0:
+                    raise OSError("Neúplný zápis")
+                remaining = remaining[n:]
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        require(path.read_bytes() == data, "Kontrola zápisu selhala.")
+    except BaseException:
+        # Never remove a pre-existing file or a replacement at this path.
+        if created is not None and os.path.lexists(path) and os.path.samestat(created, path.lstat()):
+            path.unlink()
+        raise
+
+
+def remote_state():
+    def entries(kind):
+        result = api(ROOT + "/" + kind + "?per_page=100")
+        require(result["total_count"] == len(result[kind]), "Neúplný seznam GitHubu, zastavuji.")
+        return result[kind]
+
+    names = {s["name"] for s in entries("secrets")}
+    pins = {v["name"]: v["value"] for v in entries("variables")}
+    return names, pins.get("SPAN_CERT_SHA256")
 
 
 def main():
@@ -98,15 +135,26 @@ def main():
     for name in ("GH_DEBUG", "DEBUG", "GH_TOKEN", "GITHUB_TOKEN"):
         os.environ.pop(name, None)
     os.environ["GH_HOST"] = "github.com"
-    require(DOWNLOADS.is_dir(), "Spusťte termux-setup-storage.")
-    check_environment()
-    existing = {s["name"] for s in api(ROOT + "/secrets")["secrets"]}
-    pins = {v["name"]: v["value"] for v in api(ROOT + "/variables")["variables"]}
-    pin = pins.get("SPAN_CERT_SHA256")
-    require(not KEY.is_symlink(), "Odkaz místo klíče není povolen.")
+    for tool in ("gh", "openssl"):
+        require(shutil.which(tool), "Chybí nástroj " + tool)
+    require(DOWNLOADS.is_dir() and os.access(DOWNLOADS, os.W_OK | os.R_OK),
+            "Povolte Termuxu přístup do Downloads přes termux-setup-storage.")
+    backup = DOWNLOADS / "Spanelska-backup.p12"
+    restored = DOWNLOADS / "Spanelska-restore.p12"
+    require(not KEY.parent.is_symlink(), "Adresář klíče nesmí být odkaz.")
+    for path in (KEY, backup, restored):
+        require(not os.path.lexists(path) or (not path.is_symlink() and path.is_file()),
+                "Neočekávaný typ souboru " + path.name)
     create = not KEY.exists()
-    require(not create or not any((DOWNLOADS / name).exists() for name in
-            ("Spanelska-backup.p12", "Spanelska-restore.p12")), "Nejdřív prověřte existující zálohu.")
+    if create:
+        require(not backup.exists() and not restored.exists(), "Nejdřív prověřte existující zálohu.")
+        require(not KEY.parent.exists() or not any(KEY.parent.iterdir()),
+                "V .spanelska zůstaly soubory. Před vytvořením klíče ověřte jejich původ.")
+    else:
+        require(KEY.stat().st_size > 0, "Prázdný release.p12 po přerušení. Soubor ponechán.")
+        require(stat.S_IMODE(KEY.stat().st_mode) == 0o600, "Zkontrolujte práva 0600 u release.p12.")
+    check_environment()
+    existing, pin = remote_state()
     require(not create or (not pin and not existing), "Nejdřív obnovte původní klíč ze zálohy.")
     require(pin or not existing.intersection({"SPAN_KEYSTORE_BASE64", "SPAN_STORE_PASSWORD"}),
             "Existují tajné hodnoty bez otisku. Zastavuji bez přepsání.")
@@ -120,23 +168,28 @@ def main():
     digest = certificate(data, password)
     require(not pin or digest == pin, "Jiný certifikát. Zastavuji bez přepsání.")
     print("Veřejný otisk SHA-256:", digest)
-    backup = DOWNLOADS / "Spanelska-backup.p12"
-    restored = DOWNLOADS / "Spanelska-restore.p12"
     if not backup.exists():
-        with backup.open("xb") as file:
-            file.write(data)
+        write_new(backup, data)
     require(backup.read_bytes() == data, "V Downloads je jiná záloha.")
     input("Uložte zálohu mimo telefon a GitHub. Obnovte ji jako Spanelska-restore.p12 do Downloads a stiskněte Enter. ")
-    require(restored.is_file() and restored.read_bytes() == data and
-            certificate(restored.read_bytes(), password) == digest, "Obnova selhala. Žádné tajné hodnoty nebyly odeslány.")
+    require(restored.is_file() and not restored.is_symlink() and
+            not os.path.samefile(backup, restored) and restored.read_bytes() == data and
+            KEY.read_bytes() == data, "Obnova selhala. Žádné tajné hodnoty nebyly odeslány.")
     check_environment()
+    require(remote_state() == (existing, pin), "Nastavení GitHubu se změnilo. Spusťte znovu.")
     options = ["--repo", REPO, "--env", ENV]
     if not pin:
         gh("variable", "set", "SPAN_CERT_SHA256", *options, "--body", digest)
     gh("secret", "set", "SPAN_KEYSTORE_BASE64", *options, data=base64.b64encode(data))
     gh("secret", "set", "SPAN_STORE_PASSWORD", *options, data=password.encode())
+    names, saved = remote_state()
+    require(saved == digest and {"SPAN_KEYSTORE_BASE64", "SPAN_STORE_PASSWORD"} <= names,
+            "Zápis na GitHub se nepodařilo potvrdit. Zachovejte klíč i zálohu.")
     print("Hotovo. Odstraňte obě kopie z Downloads. Zálohu mimo telefon uschovejte.")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, EOFError, KeyboardInterrupt) as error:
+        sys.exit(f"Nastavení přerušeno ({type(error).__name__}). Zachovejte klíč i zálohu.")
