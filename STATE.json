@@ -1,12 +1,12 @@
 {
   "previous_release": {
-    "tag": "v0.7.0",
-    "versionCode": 36,
-    "commit": "c0826869b91c4b0a1c5596976ff2e02fab67ad3d",
-    "run": 50654420027,
+    "tag": "v0.7.1",
+    "versionCode": 46,
+    "commit": "f4e3de44c4327cd24dbb889ff7ce369ce51a6730",
+    "run": 50663735160,
     "signed": true,
-    "url": "https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.7.0/Spanelska-release.apk",
-    "apk_sha256": "252885049ae8053860e12332eaeb2ba509d541713870083ed0bee43bb692e296",
+    "url": "https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.7.1/Spanelska-release.apk",
+    "apk_sha256": "6712f99eebeb62fdf70533b98845a627b9775becf3acf37916f0bc5695adf860",
     "certificate_sha256": "6da88eaaeab04211c35c69ecbb5ce0c8e04fa241d5d13443acd0b2bdc4fe2be1"
   },
   "signing": {
@@ -19,7 +19,7 @@
     "owner_tool": "OpenSSL in Termux, no local JVM required",
     "source": "Owner confirmed external backup. Environment secrets and certificate pin verified by successful production signing job 156288661580."
   },
-  "branch": "fiesta-080",
+  "branch": "evidence-v080",
   "update070": [
     "JVM passed: existing 20 checks + mixed quotas, unique selection, shuffle, grading, intervals. UI wiring pending.",
     "Data layer compiled against Android 35. SQLite migration fixture and dictionary hash passed. Backup v2, profile and practice need Android integration tests.",
@@ -28,22 +28,23 @@
     "PR 5 merged c082686: Android CI 50653697883 passed including emulator API 30, all six modes, rollback, v1/v2, isolated database transfer and process restart. Guard 50653697906 passed.",
     "Production CI 50654420027 and guard 50654420038 passed on main. API 30 offline upgrade over original signed v0.6.0 retained profile and test progress. Verified public APK checksum, signatures v1/v2/v3, previous certificate, dictionary bytes and tag after download."
   ],
-  "next": "Check offline regression and signed update from 0.7.1.",
+  "next": "Retain package IDs and ceramic home. Next versionCode > 49.",
   "phase": 6,
-  "status": "0.8.0 candidate",
+  "status": "published_v0.8.0",
   "release": {
-    "tag": "v0.7.1",
-    "versionCode": 46,
-    "commit": "f4e3de44c4327cd24dbb889ff7ce369ce51a6730",
-    "run": 50663735160,
+    "tag": "v0.8.0",
+    "versionCode": 49,
+    "commit": "625c3eee50852c033cbfad058c4293cf22418452",
+    "run": 50688123322,
     "signed": true,
-    "url": "https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.7.1/Spanelska-release.apk",
-    "apk_sha256": "6712f99eebeb62fdf70533b98845a627b9775becf3acf37916f0bc5695adf860",
+    "url": "https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.8.0/Spanelska-release.apk",
+    "apk_sha256": "b6e445df22032d9c081054d958edcd21ea289d47f61b3bc705f61f983fe62500",
     "certificate_sha256": "6da88eaaeab04211c35c69ecbb5ce0c8e04fa241d5d13443acd0b2bdc4fe2be1"
   },
   "not_verified": [
     "Physical devices, OEM keyboards or Play Protect outcome",
-    "Database transfer tested between isolated SQLite stores on the emulator, not two physical phones"
+    "Database transfer tested between isolated SQLite stores on the emulator, not two physical phones",
+    "Fiesta 1 linguistic correctness and completeness, physical Android 16 layout"
   ],
   "home_design": {
     "variant": "4 – Andaluská keramika",
@@ -65,7 +66,10 @@
     "checks": [
       "Kotlin SDK 35 compilation including instrumentation",
       "JVM Review, Session, Modes",
-      "Source package unique ids and SHA-256"
+      "Source package unique ids and SHA-256",
+      "PR 50687283771 API 30 offline, all modes, selection and restore across two SQLite stores passed",
+      "Guard 50688123272 and production 50688123322 passed including signed upgrade from v0.7.1, profile and progress preserved",
+      "Public download SHA256SUMS, certificate pin v1/v2/v3, manifest, both dictionary files and tag verified"
     ]
   }
 }
