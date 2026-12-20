@@ -1,6 +1,6 @@
 {
   "phase": 4,
-  "status": "owner_setup_reported_release_verification_pending",
+  "status": "published_v0.6.0",
   "verified": [
     "dictionary SHA256 and integrity",
     "13 JVM session checks",
@@ -22,15 +22,16 @@
     "Disposable local PKCS12 with simulated GitHub API and backup copy: signing shell verified fixture and rejected different expected fingerprint",
     "80c5532: guard 50644280052 and Android CI 50644280044 passed. Disposable OpenSSL PKCS12 signed release APK with apksigner, JDK and Android certificate fingerprints matched. Production sign skipped on import-v060.",
     "aa09e17: guard 50645322341, Android CI 50645322323 including disposable signature passed. Production signing skipped.",
-    "4 local tests without os.link passed. Interactive simulated GitHub CLI setup and retry passed. Live Android 16 setup and Secrets remain unverified."
+    "4 local tests without os.link passed. Interactive simulated GitHub CLI setup and retry passed. Live Android 16 setup and Secrets remain unverified.",
+    "PR 4 merged as a1daf81 after guard and emulator checks. Guard 50649565901 passed on main.",
+    "Android CI 50649565915 built, signed with owner key, checked pinned SHA-256, ran offline quiz, restored backup and retained progress across reinstall on API 30, then published.",
+    "Public APK downloaded again and verified independently: SHA256SUMS, certificate.txt, v1/v2/v3 signatures, byte-identical SQLite dictionary."
   ],
   "not_verified": [
-    "Installation and offline UI on Android",
-    "SQLiteOpenHelper integration on device",
-    "Backup restore and APK update",
-    "Release signing"
+    "Physical Android 16 installation and Play Protect verdict",
+    "Upgrade to a higher versionCode signed with the same production certificate"
   ],
-  "next": "Merge after required reviews and successful checks. Verify main signature, offline restore and signed GitHub Release v0.6.0.",
+  "next": "Check installation on physical Android 16 with Play Protect. Test next signed version over v0.6.0 before next release.",
   "codex_used": true,
   "branch": "import-v060",
   "archive_sha256": "da6c972cd8d7e757d87252c20eb687e438d1acc908c5bad908160b7eb486c1cb",
@@ -56,14 +57,6 @@
     "file": "app-debug.apk",
     "local_download": "HTTP 403 on artifact storage"
   },
-  "release": {
-    "run": 50621457452,
-    "commit": "a7ea297",
-    "artifact": "https://github.com/bostikpet/Spanelska-slovicka/actions/runs/50621457452/artifacts/17364670904",
-    "zip_sha256": "e4300e7e6df0f2b0f7fd803f4ec9161d4dad0611deed28581a5ca1901e2dae46",
-    "signed": false,
-    "blocker": "Previous unsigned artifact only. First production signing requires protected main push."
-  },
   "signing": {
     "environment": "android-release",
     "branch": "main",
@@ -72,6 +65,22 @@
     "owner_setup": "docs/RELEASE.md",
     "provisioned": true,
     "owner_tool": "OpenSSL in Termux, no local JVM required",
-    "source": "Owner confirmed successful Termux setup and external backup. Environment restricted to main. Integration cannot list secrets (403). Verify by signing on main."
+    "source": "Owner confirmed external backup. Environment secrets and certificate pin verified by successful production signing job 156288661580."
+  },
+  "unsigned_build": {
+    "run": 50621457452,
+    "commit": "a7ea297",
+    "artifact": "https://github.com/bostikpet/Spanelska-slovicka/actions/runs/50621457452/artifacts/17364670904",
+    "zip_sha256": "e4300e7e6df0f2b0f7fd803f4ec9161d4dad0611deed28581a5ca1901e2dae46",
+    "signed": false
+  },
+  "release": {
+    "tag": "v0.6.0",
+    "commit": "a1daf81e428a9654bc3743d49f4d6c389275bf6f",
+    "run": 50649565915,
+    "signed": true,
+    "url": "https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.6.0/Spanelska-release.apk",
+    "apk_sha256": "49ac666eb532417c54746ce44b31b40aa42f7629fbd0be93adabfb0405e7c978",
+    "certificate_sha256": "6da88eaaeab04211c35c69ecbb5ce0c8e04fa241d5d13443acd0b2bdc4fe2be1"
   }
 }
