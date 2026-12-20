@@ -1,0 +1,16 @@
+name: Project rules guard
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  project-rules-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify approved AGENTS.md
+        shell: bash
+        run: |
+          test "$(git hash-object AGENTS.md)" = '43667b5e03c8e0f13168cefbf64d9fa3f9fa5355'
