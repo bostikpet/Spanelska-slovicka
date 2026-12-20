@@ -84,7 +84,19 @@ def main(apk):
     tap("Nastavení a výsledky")
     tap("Obnovit zálohu")
     tap("Obnovit")
-    tap("spanelstina-zaloha.json")
+    filename = "spanelstina-zaloha.json"
+    document = find(filename)
+    mime = shell("content", "query", "--uri", "content://media/external/file",
+                 "--projection", "_display_name:mime_type")
+    rows = [line for line in mime.splitlines() if filename in line]
+    print(f"::notice::Selected document {document.attrib}, media {rows}", flush=True)
+    if document.get("enabled") == "false":
+        raise RuntimeError(f"Android picker disabled {filename}: {rows}")
+    tap(filename)
+    # AOSP can refresh the Downloads listing while processing the initial tap.
+    time.sleep(2)
+    if "documentsui" in shell("dumpsys", "window", "|", "grep", "mCurrentFocus").lower():
+        tap(filename)
     find("Pokračovat v testu")
     shell("am", "force-stop", PACKAGE)
     install(apk)
