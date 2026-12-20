@@ -1,6 +1,6 @@
 {
   "phase": 4,
-  "status": "android_ci_pending",
+  "status": "android_ci_sdkmanager_failed",
   "verified": [
     "dictionary SHA256 and integrity",
     "13 JVM session checks",
@@ -8,7 +8,8 @@
     "24 files byte-matched before STATE.json update",
     "11611 distinct Spanish entries, 24495 questions",
     "Project rules guard 50619049891 on base 8f8f8b0",
-    "All 25 archive paths present, only STATE.json differs. Owner approved android.yml for debug builds."
+    "All 25 archive paths present, only STATE.json differs. Owner approved android.yml for debug builds.",
+    "Project rules guard 50620332864 on 526d891"
   ],
   "not_verified": [
     "Android compilation",
@@ -17,11 +18,18 @@
     "APK",
     "signing"
   ],
-  "next": "Check Android CI, debug APK and device behavior.",
+  "next": "With owner approval use the runner SDK path for sdkmanager and verify CI and APK.",
   "codex_used": true,
   "branch": "import-v060",
   "archive_sha256": "da6c972cd8d7e757d87252c20eb687e438d1acc908c5bad908160b7eb486c1cb",
   "imported_files": 25,
   "archive_files": 25,
-  "pending_files": []
+  "pending_files": [],
+  "ci_attempts": [
+    {
+      "run": 50620332997,
+      "commit": "526d891",
+      "failure": "sdkmanager step exited 127 before Gradle compilation"
+    }
+  ]
 }
