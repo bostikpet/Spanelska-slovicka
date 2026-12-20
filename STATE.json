@@ -1,6 +1,6 @@
 {
   "phase": 4,
-  "status": "release_built_awaiting_owner_signing",
+  "status": "automatic_signing_prepared_awaiting_owner_setup",
   "verified": [
     "dictionary SHA256 and integrity",
     "13 JVM session checks",
@@ -17,15 +17,19 @@
     "Both APKs minSdk 23 targetSdk 34 no permissions; release non-debuggable, aligned, dictionary unchanged",
     "Runtime Kotlin stdlib 2.0.21 and JetBrains annotations 13.0 matched reviewed list, no matching GitHub advisories at review",
     "Gradle 8.14.4 addresses GHSA-mqwm-5m85-gmcv and GHSA-w78c-w6vf-rw82. Kotlin plugin GHSA-r937-wjx7-w2jp mitigated by disabling cache restore and incremental compilation, plugin not patched",
-    "Local signing helper tested twice with disposable fixture, same certificate verified"
+    "Local signing helper tested twice with disposable fixture, same certificate verified",
+    "Android CI 50622399941 build passed and signing skipped on import-v060, guard 50622399989 passed",
+    "Disposable local PKCS12 with simulated GitHub API and backup copy: signing shell verified fixture and rejected different expected fingerprint"
   ],
   "not_verified": [
     "Installation and offline UI on Android",
     "SQLiteOpenHelper integration on device",
     "Backup restore and APK update",
-    "Release signing"
+    "Release signing",
+    "Termux device and live GitHub environment provisioning",
+    "Owner key backup outside GitHub and first signed main artifact"
   ],
-  "next": "Owner signs offline per docs/RELEASE.md, backs up key, records public certificate fingerprint and tests installation with Play Protect enabled.",
+  "next": "Owner follows docs/RELEASE.md to create android-release restricted to main, verify external backup and set environment secrets before protected PR merge. Check first signed artifact and offline device installation.",
   "codex_used": true,
   "branch": "import-v060",
   "archive_sha256": "da6c972cd8d7e757d87252c20eb687e438d1acc908c5bad908160b7eb486c1cb",
@@ -58,5 +62,13 @@
     "zip_sha256": "e4300e7e6df0f2b0f7fd803f4ec9161d4dad0611deed28581a5ca1901e2dae46",
     "signed": false,
     "blocker": "Owner-controlled release key required. Debug install reported blocked by Play Protect."
+  },
+  "signing": {
+    "environment": "android-release",
+    "branch": "main",
+    "trigger": "protected main push after successful build",
+    "versionCode": "6 + GITHUB_RUN_NUMBER in Android CI",
+    "owner_setup": "docs/RELEASE.md",
+    "provisioned": false
   }
 }

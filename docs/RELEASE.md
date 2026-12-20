@@ -1,14 +1,54 @@
-# Podpis vydání 0.6.0 na počítači vlastníka
+# Jednorázové nastavení podpisu na telefonu s Androidem
 
-[Stáhnout nepodepsaný ZIP z GitHub Actions](https://github.com/bostikpet/Spanelska-slovicka/actions/runs/50621457452/artifacts/17364670904).
-Archiv ponechte zabalený. Použijte vlastní důvěryhodný počítač s Pythonem 3.9+, JDK 17 (keytool v PATH) a Android SDK Build Tools 35.0.0. Nastavte ANDROID_HOME na kořen SDK. Ve složce se ZIPem a souborem sign_release.py spusťte následující příkaz **pouze pro úplně první klíč**.
+Klíč vytvořte na vlastním zabezpečeném telefonu. Nepoužívejte Codespaces, webový terminál ani sdílený počítač. Nezapínejte ladicí výpisy ani sdílení obrazovky. Připravte si správce hesel a jiné soukromé úložiště mimo telefon a GitHub, například USB disk přes OTG. Do chatu nikdy neposílejte heslo ani soubory P12.
+
+## 1. Omezte prostředí na chráněnou větev
+
+Přihlaste se jako bostikpet v prohlížeči, případně zapněte **Desktop site**. V [nastavení repozitáře](https://github.com/bostikpet/Spanelska-slovicka/settings/environments) otevřete **Settings → Environments → New environment**. Zadejte přesně `android-release` a zvolte **Configure environment**. Pokud prostředí už existuje, otevřete ho.
+
+V **Deployment branches and tags** vyberte **Selected branches and tags → Add deployment branch or tag rule**. Zvolte **Branch**, napište `main` a potvrďte **Add rule**. Musí existovat jen toto jedno pravidlo. Nepřidávejte tagy ani import-v060. V novém prostředí ponechte **Required reviewers** a **Wait timer** vypnuté, aby každý podpis nevyžadoval potvrzení. Pokud se nabízí **Save protection rules**, uložte. Zachovejte pravidla větve, CODEOWNERS i ochranný workflow. Nepoužívejte **Repository secrets**.
+
+## 2. Připravte telefon
+
+Nainstalujte [Termux z F-Droid](https://f-droid.org/packages/com.termux/). V Termuxu spusťte postupně následující příkazy. Povolte přístup k souborům, aby šlo ověřit zálohu přes Downloads.
 
 ```sh
-python3 sign_release.py spanelska-release-unsigned.zip e4300e7e6df0f2b0f7fd803f4ec9161d4dad0611deed28581a5ca1901e2dae46 --create
+pkg update
+pkg install python openjdk-21 gh curl coreutils
+termux-setup-storage
+gh auth login --hostname github.com --git-protocol https --web
 ```
 
-Na Windows lze místo python3 použít py. Heslo zadejte jen do skryté výzvy v terminálu. Použijte dlouhé náhodné heslo ze správce hesel. Klíč vznikne v domovském adresáři v souboru .spanelska/release.p12 s aliasem spanelska. Uložte šifrovanou zálohu mimo počítač a heslo zvlášť. Klíč ani heslo nikdy nevkládejte do chatu, repozitáře ani artefaktů. Po vytvoření klíče vynechte --create i při opakování po chybě.
+Při dotazu na přihlášení pro Git lze zvolit **No**. Jednorázový kód zadejte jen na https://github.com/login/device, zkontrolujte účet a potvrďte **Authorize GitHub CLI**. Termux může přihlašovací údaj uložit do svého soukromého adresáře bez šifrování. Po dokončení přístup odeberte podle kroku 4.
 
-Pro existující klíč nahraďte --create parametry --keystore "/cesta/ke/klici" --alias "vas-alias". Pro klíč ve výchozím umístění stačí --create vynechat. Výsledný podepsaný soubor spanelska-release-unsigned.apk vedle ZIPu můžete přejmenovat na Spanelska-0.6.0.apk. Uložte si veřejný otisk Signer #1 certificate SHA-256 digest a porovnejte jej při každém vydání. Při neshodě APK nedistribuujte.
+## 3. Vytvořte a ověřte nezávislou zálohu
 
-Další aktualizace vyžadují tentýž klíč, balíček cz.spanelskaslovicka.app, vyšší versionCode a aktuální SHA-256 nového ZIPu z GitHub Actions. Před distribucí otestujte offline provoz, zálohu, obnovu a instalaci přes předchozí release s kontrolou dat. Debug instalaci s jiným certifikátem nelze tímto klíčem aktualizovat. Před případnou odinstalací exportujte a ověřte zálohu dat i samostatné hlášení chyb. Play Protect ponechte zapnutý.
+Ve správci hesel vygenerujte a uložte náhodné heslo o 32 znacích z A–Z, a–z a číslic. Zajistěte si přístup k heslu i při ztrátě telefonu, odděleně od zálohy klíče. Heslo zadávejte jen do skryté výzvy skriptu. V Termuxu stáhněte [skript z konkrétního commitu](https://github.com/bostikpet/Spanelska-slovicka/blob/498a051926a2caaf66f155c5be3e5c189dee61c4/tools/setup_signing.py) a ověřte jeho SHA-256.
+
+```sh
+cd "$HOME"
+curl -fsSLo setup_signing.py https://raw.githubusercontent.com/bostikpet/Spanelska-slovicka/498a051926a2caaf66f155c5be3e5c189dee61c4/tools/setup_signing.py &&
+echo 'ae60eef16502e2980f90ceddf0f68a6a3458d61ea35be46873707f9aea537a41  setup_signing.py' | sha256sum -c - &&
+python setup_signing.py
+```
+
+1. Zadejte heslo dvakrát. Skript vytvoří šifrovaný PKCS12 s klíčem RSA 3072 na 15 000 dní, alias `spanelska`, v `$HOME/.spanelska/release.p12`. Uložte si veřejný otisk SHA-256 certifikátu pro nezávislé porovnání.
+2. Až skript počká na Enter, otevřete správce souborů. Zkopírujte `Downloads/Spanelska-backup.p12` na samostatné soukromé úložiště. Odtud zkopírujte soubor zpět do Downloads pod názvem `Spanelska-restore.p12`. Nepoužívejte jen kopii z Downloads. Zálohu mimo telefon ponechte.
+3. Vraťte se do Termuxu a stiskněte Enter. Skript porovná obsah i certifikát, znovu zkontroluje pravidla prostředí a přes GitHub CLI nahraje hodnoty přes standardní vstup. Při chybě ponechte původní klíč a po vyřešení opakujte krok 3 se stejným heslem. Nevytvářejte nový klíč.
+4. Po hlášení **Hotovo** smažte obě kopie v Downloads i z koše. Neodstraňujte nezávislou zálohu. Pokud se telefon ztratí, obnovte ji na novém zařízení do stejné cesty před spuštěním skriptu. GitHub obsah Secrets zpět nevydá.
+
+## 4. Dokončete nastavení a první sestavení
+
+V **Settings → Environments → android-release** ověřte v **Environment secrets** názvy `SPAN_KEYSTORE_BASE64` a `SPAN_STORE_PASSWORD`. V **Environment variables** porovnejte `SPAN_CERT_SHA256` s uloženým otiskem. Hodnoty Secrets nevypisujte.
+
+Odhlaste CLI příkazem `gh auth logout --hostname github.com`. Pokud přihlášení sloužilo jen tomuto nastavení, v osobním nastavení GitHubu otevřete **Settings → Applications → Authorized OAuth Apps → GitHub CLI → Revoke**. Odvolání ovlivní i další přihlášení stejné OAuth aplikace.
+
+Teprve potom otevřete [porovnání import-v060 s main](https://github.com/bostikpet/Spanelska-slovicka/compare/main...import-v060). Přes **Create pull request** připravte PR. Zkontrolujte zejména workflow a identifikátor aplikace. GitHub nepovoluje schválit vlastní PR. Pokud vyžaduje souhlas vlastníka, musí PR podat jiný oprávněný přispěvatel a vlastník provede **Files changed → Review changes → Approve → Submit review**. Po všech vyžadovaných kontrolách použijte **Merge pull request → Confirm merge**. Nepoužívejte bypass. Při squash odstraníte z výsledné zprávy případné značky pro přeskočení CI.
+
+## 5. Automatická vydání
+
+Každý běžný push po schváleném sloučení do chráněné main spustí **Actions → Android CI**. Úloha build bez klíče sestaví a otestuje aplikaci. Úloha sign na čistém runneru bez checkoutu ověří otisk před podpisem i po něm. Při chybě nesmí vzniknout podepsaný artefakt. V **Summary → Artifacts** stáhněte pouze `spanelska-signed-ČÍSLO`. Po rozbalení ověřte SHA256SUMS a veřejný otisk v certificate.txt. Instalujte Spanelska-release.apk. Artefakty mají omezenou dobu uchování. Veřejný repozitář znamená veřejně dostupné podepsané APK. Workflow nevytváří GitHub Release.
+
+Podpis nepotřebuje další ruční potvrzení. Ochrana změn před sloučením nadále platí. Udržujte cestu android.yml a číslování běhů. CI používá versionCode = 6 + číslo běhu. Opakování téhož běhu verzi nezvyšuje. Pokud po prvním sloučení chyběla tajná hodnota, opravte nastavení a v daném běhu vyberte **Re-run jobs → Re-run failed jobs**.
+
+Zachovejte balíček cz.spanelskaslovicka.app, stejný klíč a rostoucí versionCode. Před distribucí ověřte offline test, export, obnovení zálohy a později instalaci přes dřívější release se zachováním dat. Debug APK s jiným klíčem nelze takto aktualizovat. Před případnou odinstalací exportujte a ověřte zálohu i samostatná hlášení. Ponechte Play Protect zapnutý. Podpis nezaručuje odstranění varování.
