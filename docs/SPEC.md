@@ -24,3 +24,11 @@ Intervaly 1,3,7,14,30,60,120 kalendářních dní. Výchozí 16 splatných + 4 n
 Zachovat vybranou variantu 4 – Andaluská keramika (CeramicHome.kt). Charakter určují modrobílý keramický pás, jemné zlaté linky, krémový podklad, kobaltové akce a písmo Fraunces v nadpisech. V noci použít tmavě modré plochy se světlým textem. Písmo, vzor i ikony Lucide jsou lokální. Licence písma a ikon jsou v assets/design.
 
 Zachovat nadpis Slovníček, osobní pozdrav, kartu průběhu při aktivním testu, dvě skupiny voleb, zahájení testu, procvičení, slovník a nastavení s výsledky. Výběr rozlišit i značkou. Při zvětšení písma nebo na úzkém displeji skládat ovládací prvky pod sebe a umožnit posun. Před vydáním změn zkontrolovat snímky ceramic-home v obou režimech i dostupnost spodních akcí. Styl měnit pouze po výslovné volbě vlastníka.
+
+## 0.8.0 – učebnice
+
+Výchozí obecný slovník zachovává původní ID a šest režimů. Volič Zdroj nastavuje procvičování. Tlačítko Slovník dál hledá v obecném slovníku. Fiesta 1 používá původní fiesta_1_v3.json (partial_unverified, 1 357 položek). Lekce 1–15 jsou předvolené. Skupina 16 obsahuje 51 nepřiřazených položek rejstříku M–Z. Vše zahrne i tuto skupinu. Žádné výběr vyčistí. Použít ho uloží. Prázdný výběr vyžaduje novou volbu před začátkem testu.
+
+Další balíček se stejným schématem a jazyky přidejte do assets/books a index.json s ID, názvem, souborem, SHA-256 a případným ID doplňku extra. Zachovejte package_id a ID položek i při přesunu mezi lekcemi. Otázku určuje package_id:směr:id, znalost navíc režim. Učebnice má výběr ES–CZ a CZ–ES a psaní CZ–ES. Obecný slovník a učebnice sdílejí Session, Review a transakce LearningStore. Standard je nejvýše 20 různých zadání. Nabízené nesprávné možnosti pocházejí z celé učebnice, vylučují evidované alternativy. Významy mimo dodaná data nejsou ověřené.
+
+Záloha v2 zahrnuje profil s výběrem, historii, pokrok, hlášení a konkrétní ID rozehraného testu. Otisk zahrnuje obecný slovník a index balíčků. Záloha neobsahuje samotné slovníky. Při odebrání položky se přeskočí nedostupná nezodpovězená otázka, historie zůstává. Změna AGENTS.md na žádost vlastníka vyžaduje synchronní aktualizaci obou kontrolních otisků. Pravidla ochrany a podpis se nemění.

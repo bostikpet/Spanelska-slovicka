@@ -112,6 +112,28 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun lessons(book: Book, profile: org.json.JSONObject) {
+        val ids = book.lessons.keys.toList()
+        val saved = book.selection(profile)
+        val checked = BooleanArray(ids.size) { ids[it] in saved }
+        val dialog = AlertDialog.Builder(this).setTitle("Vyber lekce")
+            .setMultiChoiceItems(book.lessons.values.toTypedArray(), checked) { _, i, on -> checked[i] = on }
+            .setNeutralButton("Vše", null).setNegativeButton("Žádné", null)
+            .setPositiveButton("Použít") { _, _ ->
+                val selected = ids.filterIndexed { i, _ -> checked[i] }
+                store.saveProfile(profile.put("lessons:${book.key}", org.json.JSONArray(selected)))
+                home()
+            }.show()
+        fun mark(on: Boolean) {
+            for (i in ids.indices) {
+                checked[i] = on
+                dialog.listView.setItemChecked(i,on)
+            }
+        }
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { mark(true) }
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { mark(false) }
+    }
+
     private fun home() {
         val profile = store.profile()
         val name = profile.getString("name")
@@ -122,18 +144,48 @@ class MainActivity : Activity() {
         if (store.reconcile() > 0) notice("Nedostupné otázky byly přeskočeny. Historie zůstala zachována.")
         val active = store.active()
         if (active != null) ui.resume(active) { questionScreen() }
+        val book = store.books.selected(profile)
+        val sources = store.books.titles
+        val source = book?.key ?: "general"
+        ui.picker("Zdroj · ${sources[source]}  ▾") {
+            AlertDialog.Builder(this).setTitle("Zdroj slovíček")
+                .setItems(sources.values.toTypedArray()) { _, i ->
+                    store.saveProfile(profile.put("source",sources.keys.elementAt(i)))
+                    home()
+                }.show()
+        }
+        if (book != null) {
+            val selected = book.selection(profile)
+            val summary = when (selected.size) {
+                0 -> "Vyber lekce"
+                1 -> book.lessons.getValue(selected.first())
+                else -> "Vybrané skupiny: ${selected.size} z ${book.lessons.size}"
+            }
+            ui.picker("$summary  ▾") { lessons(book,profile) }
+        }
         val mode = profile.getString("mode")
         ui.select("Způsob odpovědi", R.drawable.ceramic_pen_line, true,
             listOf("choice" to "Výběr ze tří", "write" to "Ruční psaní"),mode) {
             store.saveProfile(profile.put("mode",it))
             home()
         }
+        val preference = if (book == null) mode else "bookDirection"
+        fun direction() = if (book != null && mode == "write") "cs-es"
+            else profile.optString(preference,"es-cs")
+        val directions = listOf("es-cs" to "Španělština → čeština", "cs-es" to "Čeština → španělština")
         ui.select("Směr překladu", R.drawable.ceramic_arrow_left_right, false,
-            listOf("es-cs" to "Španělština → čeština", "cs-es" to "Čeština → španělština",
-            "mixed" to "Oba směry"),profile.getString(mode)) { store.saveProfile(profile.put(mode,it)) }
+            when {
+                book == null -> directions + ("mixed" to "Oba směry")
+                mode == "write" -> directions.takeLast(1)
+                else -> directions
+            },direction()) { store.saveProfile(profile.put(preference,it)) }
         fun begin(practice: Boolean) {
+            if (book != null && book.selection(profile).isEmpty()) {
+                lessons(book, profile)
+                return
+            }
             fun start() {
-                if (store.start(profile.getString(mode), mode, day(), practice) != null) questionScreen()
+                if (store.start(direction(), mode, day(), practice) != null) questionScreen()
                 else notice(if(practice) "V tomto režimu zatím nejsou žádná známá slovíčka." else "Dnes už není co opakovat.")
             }
             if (active != null && active.position < active.ids.size)
@@ -208,7 +260,7 @@ class MainActivity : Activity() {
                 if (android.os.Build.VERSION.SDK_INT >= 24)
                     imeHintLocales = LocaleList(Locale.forLanguageTag(if (spanish) "es-ES" else "cs-CZ"))
                  }; panel.addView(input)
-            button("Ověřit") { if(input.text.isNotBlank()) submit(Session.grade(input.text.toString(),q.answers,spanish,if(spanish) store.articles(q.answers) else emptyMap())) else input.error="Napiš odpověď nebo zvol Nevím" }
+            button("Ověřit") { if(input.text.isNotBlank()) submit(store.grade(q,input.text.toString())) else input.error="Napiš odpověď nebo zvol Nevím" }
         }
         button("Nevím") { submit(Result.UNKNOWN) }; button("Domů") { home() }
     }

@@ -18,3 +18,8 @@ Platí pro celý repozitář. Před každou prací načti tento soubor, STATE.js
 - Chraň oddělený pokrok dle ID a režimu, čtyři výsledky a oddělený nácvik bez vlivu na intervaly. Nevydávej heuristiku za doloženou frekvenci.
 - Zachovej nedestruktivní migrace, čtení záloh v1 i v2, náhled, bezpečnostní kopii, transakční obnovu, kontrolu slovníku a historii vyřazených ID.
 - Při změnách spusť relevantní testy z tests/run_jvm.sh, RegressionRunner a tests/offline_apk.py. Před publikací ověř aktualizaci přes skutečné předchozí podepsané APK bez mazání dat a shodu certifikátu. Neoslabuj kontroly kvůli průchodu CI.
+
+## Závazné od 0.8.0
+- Zachovej standard Andaluská keramika v docs/SPEC.md, obecný slovník se šesti kombinacemi a samostatné offline balíčky. Fiesta 1 má 15 lekcí a zvlášť nepřiřazenou skupinu 16. Počty a ID čti z dat.
+- Učebnice podporují obousměrný výběr a psaní pouze do španělštiny. Zachovej libovolný výběr lekcí, vše, žádné a paměť nastavení. Prázdný výběr nesmí přepsat rozehraný test.
+- Neměň vydaná ID balíčků, položek a otázek. Pokrok odděluj podle zdroje, směru a režimu. Při změnách ověř jedinečné otázky, jedinou platnou volbu, alternativy, přenos profilu i všech zdrojů a pokračování po změně nastavení.

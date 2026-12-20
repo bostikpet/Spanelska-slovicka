@@ -33,6 +33,7 @@ object Session {
         val quota = 20 / groups.size
         val queues = groups.map { queue(it, quota) }
         return (queues.flatMap { it.take(quota) } + queues.flatMap { it.drop(quota) })
+            .distinctBy { if (it.prompt.isBlank()) it.id else it.prompt.trim().lowercase(Locale.ROOT) }
             .take(20).shuffled(random).map { it.id }
     }
 

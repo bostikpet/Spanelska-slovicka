@@ -107,6 +107,36 @@ class RegressionRunner : Instrumentation() {
         old.put("ids",missing.toString())
         check(transfer.restore(transfer.read(v1.toString().byteInputStream())) == 1)
         check(target.active()!!.ids == available)
+        val book = checkNotNull(source.books["fiesta_1"])
+        check(book.lessons.size == 16 && book.lessons[16] == "Nepřiřazená slovíčka")
+        val settings = source.profile().put("source","fiesta_1").put("lessons:fiesta_1",JSONArray("[1,16]"))
+        source.saveProfile(settings)
+        check(book.selection(settings) == setOf(1,16))
+        check(book.candidates("cs-es",setOf(16),emptyMap()).size == 51)
+        for ((dir,mode) in listOf("cs-es" to "write","cs-es" to "choice","es-cs" to "choice")) {
+            val allowed = book.candidates(dir,setOf(1,16),emptyMap()).map { it.id }.toSet()
+            val test = checkNotNull(source.start(dir,mode,day))
+            check(test.ids.size == 20 && test.ids.all { it in allowed })
+            val questions = test.ids.map { checkNotNull(source.lookup(it)) }
+            check(questions.map { it.prompt.lowercase() }.distinct().size == 20)
+            for (question in questions) {
+                check(question.options.distinct().size == 3)
+                check(question.options[question.correctIndex] in question.answers)
+                check(question.options.count { it in question.answers } == 1)
+            }
+            check(source.answer(test,Result.CORRECT,day))
+        }
+        val lesson = checkNotNull(source.lookup("fiesta_1:cs-es:fiesta1-0385eb85c6b509af"))
+        check(source.grade(lesson,"lección") == Result.CORRECT)
+        check("ver" in forms("ver (veo)") && "aplicarse" in forms("aplicar(se)"))
+        val saved = source.active()
+        source.saveProfile(settings.put("lessons:fiesta_1",JSONArray()))
+        check(source.start("cs-es","write",day)==null && source.active()==saved)
+        source.saveProfile(settings.put("source","general"))
+        check(source.active()==saved && source.statistics().contains("Fiesta 1"))
+        check(transfer.restore(transfer.read(backup.encode().inputStream()))==0)
+        check(target.active()==saved && target.exportData().toString()==source.exportData().toString())
+        check(target.profile().toString()==source.profile().toString())
         source.close()
         target.close()
     }

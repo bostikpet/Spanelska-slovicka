@@ -1,5 +1,9 @@
 # Změny
 
+## 0.8.0
+
+Fiesta 1 offline, výběr lekcí a nepřiřazených slovíček, obousměrný výběr a psaní španělských odpovědí. Statistiky rozlišují zdroje.
+
 ## 0.7.1
 
 Hlavní obrazovka Slovníček ve stylu Andaluská keramika. Světlá a tmavá varianta, přizpůsobení většímu písmu a přehled rozpracovaného testu. Beze změny databáze a výukových pravidel.

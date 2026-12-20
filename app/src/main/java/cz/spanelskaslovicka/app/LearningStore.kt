@@ -46,18 +46,30 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
         writableDatabase.execSQL("UPDATE profile SET data=? WHERE id=1", arrayOf(profile.toString()))
     }
 
+    internal val books = Books(app.assets)
+    val backupVersion by lazy {
+        (lexicon.version + app.assets.open("books/index.json").sha256()).byteInputStream().sha256()
+    }
     val lexicon = Dictionary(app)
     private val dictionary get() = lexicon.db
     override fun close() { super.close(); lexicon.close() }
 
     private fun strings(s: String): List<String> = JSONArray(s).let { a -> List(a.length()) { a.getString(it) } }
-    fun lookup(id: String): Question? = dictionary.rawQuery(
+    fun lookup(id: String): Question? = if (':' in id)
+        books[id.substringBefore(':')]?.lookup(id)
+    else dictionary.rawQuery(
         "SELECT id,prompt,answers,options,correct_index,direction FROM questions WHERE id=?",arrayOf(id)
     ).use { c ->
         if (!c.moveToFirst()) null else {
             val (options, correct) = Session.choices(strings(c.getString(3)), c.getInt(4))
             Question(c.getString(0), c.getString(1), strings(c.getString(2)), options, correct, c.getString(5))
         }
+    }
+
+    fun grade(q: Question, input: String): Result {
+        val spanish = q.direction == "cs-es"
+        if (':' in q.id) return Session.grade(input, q.answers.flatMap(::forms), spanish)
+        return Session.grade(input, q.answers, spanish, if (spanish) articles(q.answers) else emptyMap())
     }
 
     fun articles(answers: List<String>): Map<String,String> = answers.mapNotNull { answer ->
@@ -88,7 +100,12 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
             while(c.moveToNext()) progress[c.getString(0)] = Progress(c.getInt(1),c.getLong(2),if(c.isNull(3)) null else c.getLong(3))
         }
         val candidates = mutableListOf<Candidate>()
-        dictionary.rawQuery("SELECT id,direction,prompt FROM questions", null).use { c ->
+        val profile = profile()
+        val book = books.selected(profile)
+        if (book != null) {
+            require(direction != "mixed" && (mode != "write" || direction == "cs-es"))
+            candidates.addAll(book.candidates(direction, book.selection(profile), progress))
+        } else dictionary.rawQuery("SELECT id,direction,prompt FROM questions", null).use { c ->
             while(c.moveToNext()) {
                 val id = c.getString(0)
                 candidates.add(Candidate(id, progress[id], c.getString(1), c.getString(2)))
@@ -127,13 +144,14 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
     }
     fun statistics(): String = readableDatabase.rawQuery(
         "SELECT practice, mode, COUNT(*), SUM(result='CORRECT'), SUM(result='PARTIAL'), SUM(result='UNKNOWN') " +
-        "FROM history GROUP BY practice, mode ORDER BY practice", null
+        ", CASE WHEN instr(qid, ':')=0 THEN 'general' ELSE substr(qid,1,instr(qid, ':')-1) END AS source " +
+        "FROM history GROUP BY source, practice, mode ORDER BY source, practice", null
     ).use { c ->
         val rows = mutableListOf<String>()
         while (c.moveToNext()) {
             val kind = if(c.getInt(0)==1) "Procvičení" else "Test"
             val mode = if(c.getString(1)=="choice") "výběr" else "psaní"
-            rows.add("$kind · $mode — ${c.getInt(3)} správně z ${c.getInt(2)}, částečně ${c.getInt(4)}, nevím ${c.getInt(5)}")
+            rows.add("${books.titles[c.getString(6)] ?: c.getString(6)} · $kind · $mode — ${c.getInt(3)} správně z ${c.getInt(2)}, částečně ${c.getInt(4)}, nevím ${c.getInt(5)}")
         }
         if(rows.isEmpty()) "Zatím žádné odpovědi" else rows.joinToString("\n")
     }
