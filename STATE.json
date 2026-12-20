@@ -19,7 +19,8 @@
     "Gradle 8.14.4 addresses GHSA-mqwm-5m85-gmcv and GHSA-w78c-w6vf-rw82. Kotlin plugin GHSA-r937-wjx7-w2jp mitigated by disabling cache restore and incremental compilation, plugin not patched",
     "Local signing helper tested twice with disposable fixture, same certificate verified",
     "Android CI 50622399941 build passed and signing skipped on import-v060, guard 50622399989 passed",
-    "Disposable local PKCS12 with simulated GitHub API and backup copy: signing shell verified fixture and rejected different expected fingerprint"
+    "Disposable local PKCS12 with simulated GitHub API and backup copy: signing shell verified fixture and rejected different expected fingerprint",
+    "80c5532: guard 50644280052 and Android CI 50644280044 passed. Disposable OpenSSL PKCS12 signed release APK with apksigner, JDK and Android certificate fingerprints matched. Production sign skipped on import-v060."
   ],
   "not_verified": [
     "Installation and offline UI on Android",
@@ -29,7 +30,7 @@
     "Termux device and live GitHub environment provisioning",
     "Owner key backup outside GitHub and first signed main artifact"
   ],
-  "next": "Owner follows docs/RELEASE.md to create android-release restricted to main, verify external backup and set environment secrets before protected PR merge. Check first signed artifact and offline device installation.",
+  "next": "Use docs/RELEASE.md step 3 with existing Termux login. Verify owner backup and environment secrets before protected merge.",
   "codex_used": true,
   "branch": "import-v060",
   "archive_sha256": "da6c972cd8d7e757d87252c20eb687e438d1acc908c5bad908160b7eb486c1cb",
@@ -69,6 +70,7 @@
     "trigger": "protected main push after successful build",
     "versionCode": "6 + GITHUB_RUN_NUMBER in Android CI",
     "owner_setup": "docs/RELEASE.md",
-    "provisioned": false
+    "provisioned": false,
+    "owner_tool": "OpenSSL in Termux, no local JVM required"
   }
 }

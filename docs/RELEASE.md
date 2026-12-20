@@ -14,7 +14,7 @@ Nainstalujte [Termux z F-Droid](https://f-droid.org/packages/com.termux/). V Ter
 
 ```sh
 pkg update
-pkg install python openjdk-21 gh curl coreutils
+pkg install python openssl-tool gh curl coreutils
 termux-setup-storage
 gh auth login --hostname github.com --git-protocol https --web
 ```
@@ -23,13 +23,17 @@ Při dotazu na přihlášení pro Git lze zvolit **No**. Jednorázový kód zade
 
 ## 3. Vytvořte a ověřte nezávislou zálohu
 
-Ve správci hesel vygenerujte a uložte náhodné heslo o 32 znacích z A–Z, a–z a číslic. Zajistěte si přístup k heslu i při ztrátě telefonu, odděleně od zálohy klíče. Heslo zadávejte jen do skryté výzvy skriptu. V Termuxu stáhněte [skript z konkrétního commitu](https://github.com/bostikpet/Spanelska-slovicka/blob/498a051926a2caaf66f155c5be3e5c189dee61c4/tools/setup_signing.py) a ověřte jeho SHA-256.
+Pokud už jste v Termuxu přihlášení a máte přístup do Downloads, stačí níže uvedený blok. Na Androidu 16 skript používá OpenSSL bez místní Javy. Případný soubor release.p12 po pádu keytool nemažte. Platný klíč skript znovu použije, při poškození nebo nesprávném hesle skončí bez přepsání.
+
+Ve správci hesel vygenerujte a uložte náhodné heslo o 32 znacích z A–Z, a–z a číslic. Zajistěte si přístup k heslu i při ztrátě telefonu, odděleně od zálohy klíče. Heslo zadávejte jen do skryté výzvy skriptu. V Termuxu stáhněte [skript z konkrétního commitu](https://github.com/bostikpet/Spanelska-slovicka/blob/80c553269c2fcb8c4989ef28fd24a9e89395beb0/tools/setup_signing.py) a ověřte jeho SHA-256.
 
 ```sh
-cd "$HOME"
-curl -fsSLo setup_signing.py https://raw.githubusercontent.com/bostikpet/Spanelska-slovicka/498a051926a2caaf66f155c5be3e5c189dee61c4/tools/setup_signing.py &&
-echo 'ae60eef16502e2980f90ceddf0f68a6a3458d61ea35be46873707f9aea537a41  setup_signing.py' | sha256sum -c - &&
-python setup_signing.py
+cd "$HOME" &&
+(command -v openssl >/dev/null || pkg install -y openssl-tool) &&
+script=$(mktemp "$HOME/setup-signing.XXXXXXXX") &&
+curl -fsSLo "$script" https://raw.githubusercontent.com/bostikpet/Spanelska-slovicka/80c553269c2fcb8c4989ef28fd24a9e89395beb0/tools/setup_signing.py &&
+echo "332c612a7ee7cfad1b31b42cfbd4d4edbcca4655a8c2e44ae9a226390107b7d0  $script" | sha256sum -c - &&
+python -I "$script"
 ```
 
 1. Zadejte heslo dvakrát. Skript vytvoří šifrovaný PKCS12 s klíčem RSA 3072 na 15 000 dní, alias `spanelska`, v `$HOME/.spanelska/release.p12`. Uložte si veřejný otisk SHA-256 certifikátu pro nezávislé porovnání.
