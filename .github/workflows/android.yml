@@ -42,6 +42,10 @@ jobs:
           }
           EOF
           gradle -I "$RUNNER_TEMP/audit.gradle" --no-daemon --no-build-cache -Pkotlin.incremental=false :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease :app:testReleaseUnitTest :app:auditRuntime
+      - name: Test OpenSSL PKCS12 with disposable key and Android signer
+        env:
+          TEST_APK: app/build/outputs/apk/release/app-release-unsigned.apk
+        run: python3 -B tests/test_signing.py
       - name: Verify debug APK and packaged dictionary
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
