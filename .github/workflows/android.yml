@@ -180,13 +180,7 @@ jobs:
       - name: Include synthetic test screen previews in PR checks
         if: github.event_name == 'pull_request' && !cancelled()
         run: |
-          for screen in phone phone-light compact compact-bottom; do
-            file="screenshots/$screen.png"
-            if test -f "$file"; then
-              preview=$(convert "$file" -resize 360x -quality 78 jpg:- | base64 -w0)
-              echo "::notice title=Home preview::$screen.jpg $preview"
-            fi
-          done
+          java tests/HomePreview.java phone phone-light compact compact-bottom
       - name: Save emulator screenshots for visual review
         if: always()
         uses: actions/upload-artifact@v4
