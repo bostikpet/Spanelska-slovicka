@@ -4,87 +4,144 @@ import android.content.Context
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import java.io.File
+import org.json.JSONObject
 import org.json.JSONArray
 
-data class Question(val id: String, val prompt: String, val answers: List<String>, val options: List<String>, val correctIndex: Int)
-data class ActiveTest(val direction: String, val mode: String, val ids: List<String>, val position: Int, val results: List<String>)
-class LearningStore(context: Context) : SQLiteOpenHelper(context, "learning.sqlite", null, 1) {
+data class Question(val id: String, val prompt: String, val answers: List<String>, val options: List<String>, val correctIndex: Int, val direction: String)
+data class ActiveTest(val direction: String, val mode: String, val ids: List<String>, val position: Int, val results: List<String>, val practice: Boolean)
+class LearningStore(context: Context) : SQLiteOpenHelper(context, "learning.sqlite", null, 2) {
     private val app = context.applicationContext
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE progress(qid TEXT NOT NULL, mode TEXT NOT NULL, stage INTEGER NOT NULL, due INTEGER NOT NULL, last_day INTEGER, PRIMARY KEY(qid,mode))")
         db.execSQL("CREATE TABLE active(id INTEGER PRIMARY KEY CHECK(id=1), direction TEXT NOT NULL, mode TEXT NOT NULL, ids TEXT NOT NULL, position INTEGER NOT NULL, results TEXT NOT NULL)")
         db.execSQL("CREATE TABLE history(id INTEGER PRIMARY KEY AUTOINCREMENT, qid TEXT NOT NULL, mode TEXT NOT NULL, result TEXT NOT NULL, day INTEGER NOT NULL)")
+        migrateProfile(db)
     }
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) { error("Missing migration $oldVersion to $newVersion") }
-    private val dictionary by lazy {
-        val file = File(app.filesDir,"dictionary-v1.sqlite")
-        if (!file.exists()) {
-            val tmp = File(app.filesDir,"dictionary-v1.tmp")
-            app.assets.open("slovicka.sqlite").use { src -> tmp.outputStream().use { src.copyTo(it) } }
-            check(tmp.renameTo(file))
-        }
-        SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READONLY)
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) migrateProfile(db)
     }
+
+    private fun migrateProfile(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE history ADD COLUMN practice INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE active ADD COLUMN practice INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("CREATE TABLE profile(id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE recovery(id INTEGER PRIMARY KEY, data BLOB NOT NULL)")
+        val prefs = app.getSharedPreferences("profile", Context.MODE_PRIVATE)
+        val mode = prefs.getString("mode", "choice")!!
+        val direction = prefs.getString("direction", "es-cs")!!
+        val profile = JSONObject().put("name", prefs.getString("name", ""))
+            .put("reports", JSONArray(prefs.getString("reports", "[]")))
+            .put("mode", mode).put("choice", if (mode == "choice") direction else "es-cs")
+            .put("write", if (mode == "write") direction else "cs-es")
+        db.execSQL("INSERT INTO profile VALUES(1,?)", arrayOf(profile.toString()))
+    }
+
+    fun profile(): JSONObject = readableDatabase.rawQuery("SELECT data FROM profile", null).use {
+        check(it.moveToFirst())
+        JSONObject(it.getString(0))
+    }
+
+    fun saveProfile(profile: JSONObject) {
+        writableDatabase.execSQL("UPDATE profile SET data=? WHERE id=1", arrayOf(profile.toString()))
+    }
+
+    val lexicon = Dictionary(app)
+    private val dictionary get() = lexicon.db
+    override fun close() { super.close(); lexicon.close() }
+
     private fun strings(s: String): List<String> = JSONArray(s).let { a -> List(a.length()) { a.getString(it) } }
-    fun question(id: String): Question = dictionary.rawQuery("SELECT id,prompt,answers,options,correct_index FROM questions WHERE id=?",arrayOf(id)).use { c ->
-        check(c.moveToFirst()); Question(c.getString(0),c.getString(1),strings(c.getString(2)),strings(c.getString(3)),c.getInt(4))
+    fun lookup(id: String): Question? = dictionary.rawQuery(
+        "SELECT id,prompt,answers,options,correct_index,direction FROM questions WHERE id=?",arrayOf(id)
+    ).use { c ->
+        if (!c.moveToFirst()) null else {
+            val (options, correct) = Session.choices(strings(c.getString(3)), c.getInt(4))
+            Question(c.getString(0), c.getString(1), strings(c.getString(2)), options, correct, c.getString(5))
+        }
     }
+
     fun articles(answers: List<String>): Map<String,String> = answers.mapNotNull { answer ->
-        dictionary.rawQuery("SELECT DISTINCT article FROM vocabulary WHERE es=? AND article IN ('el','la')",arrayOf(answer)).use { c ->
+        dictionary.rawQuery("SELECT DISTINCT article FROM vocabulary WHERE es=? AND article IN ('el','la','los','las')",arrayOf(answer)).use { c ->
             if(c.count==1 && c.moveToFirst()) Session.normalize(answer) to c.getString(0) else null
         }
     }.toMap()
-    fun active(): ActiveTest? = readableDatabase.rawQuery("SELECT direction,mode,ids,position,results FROM active WHERE id=1",null).use { c ->
-        if (!c.moveToFirst()) null else ActiveTest(c.getString(0),c.getString(1),strings(c.getString(2)),c.getInt(3),strings(c.getString(4)))
+    fun active(): ActiveTest? = readableDatabase.rawQuery(
+        "SELECT direction,mode,ids,position,results,practice FROM active WHERE id=1",null
+    ).use { c ->
+        if (!c.moveToFirst()) null else ActiveTest(c.getString(0), c.getString(1),
+            strings(c.getString(2)), c.getInt(3), strings(c.getString(4)), c.getInt(5) == 1)
     }
-    fun start(direction: String, mode: String, day: Long): ActiveTest? {
-        require(direction in setOf("es-cs","cs-es") && mode in setOf("choice","write"))
-        check(active()==null)
+
+    // Keep historical IDs even when the current asset no longer contains a question.
+    fun reconcile(): Int {
+        val a = active() ?: return 0
+        val ids = a.ids.take(a.position) + a.ids.drop(a.position).filter { lookup(it) != null }
+        if (ids.isEmpty()) writableDatabase.delete("active", null, null)
+        else if (ids.size != a.ids.size) writableDatabase.execSQL("UPDATE active SET ids=?", arrayOf(JSONArray(ids).toString()))
+        return a.ids.size - ids.size
+    }
+
+    fun start(direction: String, mode: String, day: Long, practice: Boolean = false): ActiveTest? {
+        require(direction in Session.directions && mode in Session.modes)
         val progress = mutableMapOf<String,Progress>()
         readableDatabase.rawQuery("SELECT qid,stage,due,last_day FROM progress WHERE mode=?",arrayOf(mode)).use { c ->
             while(c.moveToNext()) progress[c.getString(0)] = Progress(c.getInt(1),c.getLong(2),if(c.isNull(3)) null else c.getLong(3))
         }
         val candidates = mutableListOf<Candidate>()
-        dictionary.rawQuery("SELECT id FROM questions WHERE direction=?",arrayOf(direction)).use { c -> while(c.moveToNext()) candidates.add(Candidate(c.getString(0),progress[c.getString(0)])) }
-        val ids = Session.select(candidates,day)
-        if(ids.isEmpty()) return null
-        writableDatabase.execSQL("INSERT INTO active VALUES(1,?,?,?,?,?)",arrayOf(direction,mode,JSONArray(ids).toString(),0,"[]"))
+        dictionary.rawQuery("SELECT id,direction,prompt FROM questions", null).use { c ->
+            while(c.moveToNext()) {
+                val id = c.getString(0)
+                candidates.add(Candidate(id, progress[id], c.getString(1), c.getString(2)))
+            }
+        }
+        val ids = Session.select(candidates, day, direction=direction, practice=practice)
+        if (ids.isEmpty()) return null
+        writableDatabase.execSQL("INSERT OR REPLACE INTO active VALUES(1,?,?,?,?,?,?)",
+            arrayOf(direction,mode,JSONArray(ids).toString(),0,"[]",if(practice) 1 else 0))
         return active()
     }
-    fun answer(expectedPosition: Int, result: Result, day: Long) {
+
+    fun answer(expected: ActiveTest, result: Result, day: Long): Boolean {
         val db = writableDatabase
         db.beginTransaction()
         try {
-            val a = checkNotNull(active()); check(a.position==expectedPosition && a.position<a.ids.size)
+            val a = active() ?: return false
+            if (a != expected || a.position >= a.ids.size) return false
             val id = a.ids[a.position]
-            val p = db.rawQuery("SELECT stage,due,last_day FROM progress WHERE qid=? AND mode=?",arrayOf(id,a.mode)).use { c -> if(c.moveToFirst()) Progress(c.getInt(0),c.getLong(1),if(c.isNull(2)) null else c.getLong(2)) else Progress() }
-            val next = Review.update(p,result,day)
-            db.execSQL("INSERT OR REPLACE INTO progress VALUES(?,?,?,?,?)",arrayOf(id,a.mode,next.stage,next.due,next.lastAdvance))
-            db.execSQL("INSERT INTO history(qid,mode,result,day) VALUES(?,?,?,?)",arrayOf(id,a.mode,result.name,day))
+            if (!a.practice) {
+                val p = db.rawQuery("SELECT stage,due,last_day FROM progress WHERE qid=? AND mode=?",
+                    arrayOf(id,a.mode)).use { c ->
+                    if (c.moveToFirst()) Progress(c.getInt(0),c.getLong(1),if(c.isNull(2)) null else c.getLong(2))
+                    else Progress()
+                }
+                val next = Review.update(p,result,day)
+                db.execSQL("INSERT OR REPLACE INTO progress VALUES(?,?,?,?,?)",
+                    arrayOf(id,a.mode,next.stage,next.due,next.lastAdvance))
+            }
+            db.execSQL("INSERT INTO history(qid,mode,result,day,practice) VALUES(?,?,?,?,?)",
+                arrayOf(id,a.mode,result.name,day,if(a.practice) 1 else 0))
             db.execSQL("UPDATE active SET position=?,results=? WHERE id=1",arrayOf(a.position+1,JSONArray(a.results+result.name).toString()))
             db.setTransactionSuccessful()
+            return true
         } finally { db.endTransaction() }
     }
-    fun search(term: String): List<String> {
-        if(term.isBlank()) return emptyList()
-        val needle = term.trim().lowercase(java.util.Locale.ROOT)
-        return dictionary.rawQuery("SELECT es,cs,article FROM vocabulary WHERE instr(lower(es),?)>0 OR instr(lower(cs),?)>0 ORDER BY CASE WHEN lower(es)=? OR lower(cs)=? THEN 0 ELSE 1 END, es,cs LIMIT 100",arrayOf(needle,needle,needle,needle)).use { c ->
-            val rows = mutableListOf<String>()
-            while(c.moveToNext()) rows.add(listOfNotNull(c.getString(2)?.takeIf { it.isNotBlank() },c.getString(0)).joinToString(" ")+" — "+c.getString(1))
-            rows
+    fun statistics(): String = readableDatabase.rawQuery(
+        "SELECT practice, mode, COUNT(*), SUM(result='CORRECT'), SUM(result='PARTIAL'), SUM(result='UNKNOWN') " +
+        "FROM history GROUP BY practice, mode ORDER BY practice", null
+    ).use { c ->
+        val rows = mutableListOf<String>()
+        while (c.moveToNext()) {
+            val kind = if(c.getInt(0)==1) "Procvičení" else "Test"
+            val mode = if(c.getString(1)=="choice") "výběr" else "psaní"
+            rows.add("$kind · $mode — ${c.getInt(3)} správně z ${c.getInt(2)}, částečně ${c.getInt(4)}, nevím ${c.getInt(5)}")
         }
-    }
-    fun statistics(): String = readableDatabase.rawQuery("SELECT mode,COUNT(*),SUM(CASE WHEN result='CORRECT' THEN 1 ELSE 0 END) FROM history GROUP BY mode",null).use { c ->
-        val rows=mutableListOf<String>()
-        while(c.moveToNext()) rows.add((if(c.getString(0)=="choice") "Výběr" else "Psaní")+": "+c.getInt(2)+" správně z "+c.getInt(1))
         if(rows.isEmpty()) "Zatím žádné odpovědi" else rows.joinToString("\n")
     }
     fun retry(a: ActiveTest): Boolean {
         require(a.position==a.ids.size)
-        val ids=a.ids.zip(a.results).filter { it.second!="CORRECT" }.map { it.first }
+        val ids=a.ids.zip(a.results).filter { it.second!="CORRECT" && lookup(it.first)!=null }.map { it.first }
         if(ids.isEmpty()) return false
-        writableDatabase.execSQL("UPDATE active SET ids=?,position=0,results='[]' WHERE id=1",arrayOf(JSONArray(ids).toString()))
+        writableDatabase.execSQL("UPDATE active SET practice=1,ids=?,position=0,results='[]' WHERE id=1",arrayOf(JSONArray(ids).toString()))
         return true
     }
     fun exportData(): org.json.JSONObject {
@@ -110,34 +167,6 @@ class LearningStore(context: Context) : SQLiteOpenHelper(context, "learning.sqli
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
         return out
-    }
-    fun restoreData(data: org.json.JSONObject) {
-        val schemas = mapOf("progress" to listOf("qid","mode","stage","due","last_day"), "active" to listOf("id","direction","mode","ids","position","results"), "history" to listOf("id","qid","mode","result","day"))
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            for ((table, columns) in schemas) {
-                val rows = data.getJSONArray(table)
-                require(rows.length() <= 500000 && (table != "active" || rows.length() <= 1))
-                db.delete(table,null,null)
-                for(i in 0 until rows.length()) {
-                    val r = rows.getJSONObject(i)
-                    require(r.getString("mode") in setOf("choice","write"))
-                    if(table != "active") question(r.getString("qid"))
-                    if(table == "progress") require(r.getInt("stage") in 0..7)
-                    if(table == "history") Result.valueOf(r.getString("result"))
-                    if(table == "active") {
-                        val ids = strings(r.getString("ids")); val results = strings(r.getString("results"))
-                        require(r.getInt("id")==1 && r.getString("direction") in setOf("es-cs","cs-es") && ids.size in 1..20 && ids.distinct().size==ids.size && r.getInt("position") in 0..ids.size && results.size==r.getInt("position"))
-                        ids.forEach { question(it) }; results.forEach { Result.valueOf(it) }
-                    }
-                    val values = ContentValues()
-                    for(k in columns) { require(r.has(k)); if(r.isNull(k)) { require(k=="last_day"); values.putNull(k) } else values.put(k,r.getString(k)) }
-                    db.insertOrThrow(table,null,values)
-                }
-            }
-            db.setTransactionSuccessful()
-        } finally { db.endTransaction() }
     }
     fun finish() { val a=checkNotNull(active()); check(a.position==a.ids.size); writableDatabase.execSQL("DELETE FROM active WHERE id=1") }
 }

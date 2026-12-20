@@ -1,0 +1,171 @@
+package cz.spanelskaslovicka.app
+
+import android.content.ContentValues
+import org.json.JSONArray
+import org.json.JSONObject
+import org.json.JSONTokener
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+
+data class Snapshot(val profile: JSONObject, val learning: JSONObject, val version: Int,
+                    val created: Long?, val dictionary: String?)
+
+class Backup(private val store: LearningStore) {
+    private val columns = mapOf(
+        "progress" to listOf("qid","mode","stage","due","last_day"),
+        "active" to listOf("id","direction","mode","ids","position","results","practice"),
+        "history" to listOf("id","qid","mode","result","day","practice")
+    )
+    private val idPattern = Regex("[0-9a-f]{24}")
+    private val maxBytes = 32 * 1024 * 1024
+
+    fun encode(): ByteArray {
+        val content = JSONObject().put("created", System.currentTimeMillis())
+            .put("dictionary", store.lexicon.version).put("profile", store.profile())
+            .put("learning", store.exportData()).toString()
+        return JSONObject().put("version", 2).put("payload", content)
+            .put("sha256", content.byteInputStream().sha256()).toString().toByteArray()
+            .also { require(it.size <= maxBytes) }
+    }
+
+    private fun parse(text: String): JSONObject {
+        val reader = JSONTokener(text)
+        val obj = reader.nextValue() as JSONObject
+        require(reader.nextClean() == '\u0000')
+        return obj
+    }
+
+    fun read(input: InputStream): Snapshot {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(16384)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            require(out.size() + n <= maxBytes)
+            out.write(buf, 0, n)
+        }
+        val root = parse(out.toByteArray().decodeToString(throwOnInvalidSequence = true))
+        val snapshot = when (root.get("version")) {
+            1 -> {
+                // Older exports had no preferences or reports. Keep any local ones.
+                val profile = store.profile().put("name", root.get("name") as String)
+                val data = root.getJSONObject("learning")
+                for (table in listOf("history","active")) {
+                    val rows = data.getJSONArray(table)
+                    for (i in 0 until rows.length()) rows.getJSONObject(i).put("practice", 0)
+                }
+                Snapshot(profile, data, 1, null, null)
+            }
+            2 -> {
+                val text = root.get("payload") as String
+                require(text.byteInputStream().sha256() == root.getString("sha256"))
+                val data = parse(text)
+                val version = data.get("dictionary") as String
+                require(version.matches(Regex("[a-f0-9]{64}")))
+                Snapshot(data.getJSONObject("profile"), data.getJSONObject("learning"), 2,
+                    number(data, "created").also { require(it > 0) }, version)
+            }
+            else -> error("Neznámá verze zálohy")
+        }
+        validate(snapshot)
+        return snapshot
+    }
+
+    private fun number(row: JSONObject, key: String): Long {
+        val n = row.get(key)
+        require(n is Int || n is Long)
+        return (n as Number).toLong()
+    }
+
+    private fun validate(s: Snapshot) {
+        val p = s.profile
+        require((p.get("name") as String).isNotBlank() && p.getString("mode") in Session.modes)
+        for (m in Session.modes) require(p.getString(m) in Session.directions)
+        val reports = p.getJSONArray("reports")
+        for (i in 0 until reports.length()) {
+            val report = reports.getJSONObject(i)
+            require(idPattern.matches(report.getString("id")) && report.get("prompt") is String &&
+                report.get("note") is String && report.get("time") is Number)
+        }
+        val sameDictionary = s.dictionary == store.lexicon.version
+        for ((table, fields) in columns) {
+            val rows = s.learning.getJSONArray(table)
+            require(rows.length() <= if (table == "active") 1 else 500000)
+            val seen = hashSetOf<String>()
+            for (i in 0 until rows.length()) {
+                val r = rows.getJSONObject(i)
+                require(fields.all { r.has(it) } && r.getString("mode") in Session.modes)
+                if (table != "progress") require(number(r,"practice") in 0L..1L)
+                if (table != "active") require(idPattern.matches(r.getString("qid")))
+                when (table) {
+                    "history" -> {
+                        val id = number(r,"id")
+                        require(id in 1 until Long.MAX_VALUE && seen.add(id.toString()))
+                        Result.valueOf(r.getString("result"))
+                        number(r,"day")
+                    }
+                    "progress" -> {
+                        require(seen.add(r.getString("qid") + r.getString("mode")))
+                        require(number(r,"stage") in 0L..7L)
+                        number(r,"due")
+                        if (!r.isNull("last_day")) number(r,"last_day")
+                    }
+                    "active" -> {
+                        val ids = JSONArray(r.get("ids") as String)
+                        val results = JSONArray(r.get("results") as String)
+                        val direction = r.getString("direction")
+                        require(number(r,"id")==1L && direction in Session.directions && ids.length() in 1..20)
+                        require(number(r,"position")==results.length().toLong() && results.length() <= ids.length())
+                        for (j in 0 until ids.length()) {
+                            val id = ids.getString(j)
+                            require(idPattern.matches(id) && seen.add(id))
+                            val q = store.lookup(id)
+                            if (q != null) require(direction == "mixed" || q.direction == direction)
+                            else require(!sameDictionary || j < results.length())
+                        }
+                        for (j in 0 until results.length()) Result.valueOf(results.getString(j))
+                    }
+                }
+            }
+        }
+    }
+
+    fun recovery(): Snapshot? {
+        val out = ByteArrayOutputStream()
+        store.readableDatabase.rawQuery("SELECT data FROM recovery ORDER BY id", null).use { rows ->
+            while (rows.moveToNext()) out.write(rows.getBlob(0))
+        }
+        return if (out.size()==0) null else read(out.toByteArray().inputStream())
+    }
+
+    fun restore(s: Snapshot): Int {
+        validate(s)
+        val db = store.writableDatabase
+        db.beginTransaction()
+        try {
+            // Keep the rollback copy inside the transaction, below CursorWindow row limits.
+            val safety = encode()
+            db.delete("recovery", null, null)
+            for (offset in safety.indices step 262144) {
+                val part = safety.copyOfRange(offset, minOf(safety.size, offset+262144))
+                db.execSQL("INSERT INTO recovery VALUES(?,?)", arrayOf(offset, part))
+            }
+            for ((table, fields) in columns) {
+                db.delete(table, null, null)
+                val rows = s.learning.getJSONArray(table)
+                for (i in 0 until rows.length()) {
+                    val row = rows.getJSONObject(i)
+                    val values = ContentValues()
+                    for (key in fields) {
+                        if (row.isNull(key)) values.putNull(key) else values.put(key, row.getString(key))
+                    }
+                    db.insertOrThrow(table, null, values)
+                }
+            }
+            store.saveProfile(s.profile)
+            val removed = store.reconcile()
+            db.setTransactionSuccessful()
+            return removed
+        } finally { db.endTransaction() }
+    }
+}
