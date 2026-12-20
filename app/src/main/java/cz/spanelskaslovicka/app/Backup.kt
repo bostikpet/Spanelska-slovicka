@@ -85,7 +85,8 @@ class Backup(private val store: LearningStore) {
         for (i in 0 until reports.length()) {
             val report = reports.getJSONObject(i)
             require(idPattern.matches(report.getString("id")) && report.get("prompt") is String &&
-                report.get("note") is String && report.get("time") is Number)
+                report.get("note") is String && report.get("answers") is JSONArray &&
+                (!report.has("time") || report.get("time") is Number))
         }
         val sameDictionary = s.dictionary == store.lexicon.version
         for ((table, fields) in columns) {

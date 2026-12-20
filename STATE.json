@@ -21,9 +21,10 @@
   "branch": "update-v070",
   "update070": [
     "JVM passed: existing 20 checks + mixed quotas, unique selection, shuffle, grading, intervals. UI wiring pending.",
-    "Data layer compiled against Android 35. SQLite migration fixture and dictionary hash passed. Backup v2, profile and practice need Android integration tests."
+    "Data layer compiled against Android 35. SQLite migration fixture and dictionary hash passed. Backup v2, profile and practice need Android integration tests.",
+    "All app Kotlin compiled against SDK 35. UI, six modes, resume and backup preview connected. Legacy reports without timestamps accepted."
   ],
-  "next": "Connect Activity to new data API before assembling",
-  "phase": 2,
+  "next": "Exercise regression checks on Android and signed upgrade before publication",
+  "phase": 3,
   "status": "v0.7.0 in progress"
 }
