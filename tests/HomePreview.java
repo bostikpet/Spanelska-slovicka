@@ -12,7 +12,7 @@ class HomePreview {
             File file = new File("screenshots", name + ".png");
             if (!file.exists()) continue;
             BufferedImage src = ImageIO.read(file);
-            int width = 320;
+            int width = 240;
             int height = width * src.getHeight() / src.getWidth();
             BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
             var graphics = out.createGraphics();
