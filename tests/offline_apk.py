@@ -16,7 +16,7 @@ def shell(*args):
     return adb("shell", *args)
 
 
-def find(label):
+def find(label, *, item=False):
     deadline = time.monotonic() + 40
     labels = []
     while time.monotonic() < deadline:
@@ -35,6 +35,10 @@ def find(label):
                 labels.append(text)
             if (text.casefold() == label.casefold() or node.get("class") == label or
                     node.get("resource-id") == label):
+                if item:
+                    parents = {child: parent for parent in tree.iter() for child in parent}
+                    while node in parents and node.get("focusable") != "true" and node.get("clickable") != "true":
+                        node = parents[node]
                 return node
     raise RuntimeError(f"Missing {label!r}, visible labels {labels}")
 
@@ -85,18 +89,23 @@ def main(apk):
     tap("Obnovit zálohu")
     tap("Obnovit")
     filename = "spanelstina-zaloha.json"
-    document = find(filename)
-    mime = shell("content", "query", "--uri", "content://media/external/file",
-                 "--projection", "_display_name:mime_type")
-    rows = [line for line in mime.splitlines() if filename in line]
-    print(f"::notice::Selected document {document.attrib}, media {rows}", flush=True)
-    if document.get("enabled") == "false":
-        raise RuntimeError(f"Android picker disabled {filename}: {rows}")
-    tap(filename)
-    # AOSP can refresh the Downloads listing while processing the initial tap.
+    # Activate the document tile rather than its non-clickable caption.
+    document = find(filename, item=True)
+    print(f"::notice::Document tile {document.attrib}", flush=True)
+    if document.get("enabled") != "true":
+        raise RuntimeError("Backup file is disabled in DocumentsUI")
+    x, y, right, bottom = map(int, re.findall(r"\d+", document.get("bounds")))
+    shell("input", "tap", str((x + right) // 2), str((y + bottom) // 2))
     time.sleep(2)
     if "documentsui" in shell("dumpsys", "window", "|", "grep", "mCurrentFocus").lower():
-        tap(filename)
+        # Navigate by keyboard when the picker consumes touch as selection.
+        for _ in range(18):
+            shell("input", "keyevent", "KEYCODE_TAB")
+            if find(filename, item=True).get("focused") == "true":
+                shell("input", "keyevent", "KEYCODE_ENTER")
+                break
+        else:
+            raise RuntimeError("Cannot focus backup document")
     find("Pokračovat v testu")
     shell("am", "force-stop", PACKAGE)
     install(apk)
