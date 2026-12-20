@@ -1,13 +1,14 @@
 {
   "phase": 4,
-  "status": "import_pending_owner_approval_for_android_workflow",
+  "status": "android_ci_pending",
   "verified": [
     "dictionary SHA256 and integrity",
     "13 JVM session checks",
     "7 JVM review checks",
     "24 files byte-matched before STATE.json update",
     "11611 distinct Spanish entries, 24495 questions",
-    "Project rules guard 50619049891 on base 8f8f8b0"
+    "Project rules guard 50619049891 on base 8f8f8b0",
+    "All 25 archive paths present, only STATE.json differs. Owner approved android.yml for debug builds."
   ],
   "not_verified": [
     "Android compilation",
@@ -16,13 +17,11 @@
     "APK",
     "signing"
   ],
-  "next": "Owner approval for new .github/workflows/android.yml, then verify Android CI, debug APK and device behavior.",
+  "next": "Check Android CI, debug APK and device behavior.",
   "codex_used": true,
   "branch": "import-v060",
   "archive_sha256": "da6c972cd8d7e757d87252c20eb687e438d1acc908c5bad908160b7eb486c1cb",
-  "imported_files": 24,
+  "imported_files": 25,
   "archive_files": 25,
-  "pending_files": [
-    ".github/workflows/android.yml"
-  ]
+  "pending_files": []
 }
