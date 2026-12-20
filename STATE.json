@@ -1,68 +1,12 @@
 {
-  "phase": 4,
-  "status": "owner_setup_reported_release_verification_pending",
-  "verified": [
-    "dictionary SHA256 and integrity",
-    "13 JVM session checks",
-    "7 JVM review checks",
-    "24 files byte-matched before STATE.json update",
-    "11611 distinct Spanish entries, 24495 questions",
-    "Project rules guard 50619049891 on base 8f8f8b0",
-    "At import 526d891 all 25 archive paths present, only STATE.json differed.",
-    "Project rules guard 50620332864 on 526d891",
-    "Project rules guard 50620592891 on c3759fd",
-    "Android CI assembleDebug and testDebugUnitTest passed",
-    "apksigner verify, package, launcher, no INTERNET permission, byte-identical packaged dictionary",
-    "Project rules guard 50621457429; Android CI 50621457452 debug and release builds and JVM tests passed",
-    "Both APKs minSdk 23 targetSdk 34 no permissions; release non-debuggable, aligned, dictionary unchanged",
-    "Runtime Kotlin stdlib 2.0.21 and JetBrains annotations 13.0 matched reviewed list, no matching GitHub advisories at review",
-    "Gradle 8.14.4 addresses GHSA-mqwm-5m85-gmcv and GHSA-w78c-w6vf-rw82. Kotlin plugin GHSA-r937-wjx7-w2jp mitigated by disabling cache restore and incremental compilation, plugin not patched",
-    "Local signing helper tested twice with disposable fixture, same certificate verified",
-    "Android CI 50622399941 build passed and signing skipped on import-v060, guard 50622399989 passed",
-    "Disposable local PKCS12 with simulated GitHub API and backup copy: signing shell verified fixture and rejected different expected fingerprint",
-    "80c5532: guard 50644280052 and Android CI 50644280044 passed. Disposable OpenSSL PKCS12 signed release APK with apksigner, JDK and Android certificate fingerprints matched. Production sign skipped on import-v060.",
-    "aa09e17: guard 50645322341, Android CI 50645322323 including disposable signature passed. Production signing skipped.",
-    "4 local tests without os.link passed. Interactive simulated GitHub CLI setup and retry passed. Live Android 16 setup and Secrets remain unverified."
-  ],
-  "not_verified": [
-    "Installation and offline UI on Android",
-    "SQLiteOpenHelper integration on device",
-    "Backup restore and APK update",
-    "Release signing"
-  ],
-  "next": "Merge after required reviews and successful checks. Verify main signature, offline restore and signed GitHub Release v0.6.0.",
-  "codex_used": true,
-  "branch": "import-v060",
-  "archive_sha256": "da6c972cd8d7e757d87252c20eb687e438d1acc908c5bad908160b7eb486c1cb",
-  "imported_files": 25,
-  "archive_files": 25,
-  "pending_files": [],
-  "ci_attempts": [
-    {
-      "run": 50620332997,
-      "commit": "526d891",
-      "failure": "sdkmanager step exited 127 before Gradle compilation"
-    },
-    {
-      "run": 50620592902,
-      "commit": "c3759fd",
-      "result": "success",
-      "fix": "Use SDK manager from ANDROID_HOME and verify APK on runner"
-    }
-  ],
-  "artifact": {
-    "url": "https://github.com/bostikpet/Spanelska-slovicka/actions/runs/50620592902/artifacts/17364260693",
-    "zip_sha256": "188e627cfa9effb19874b0847e9f5afea5e946695cabe1b77466ec75c419ff55",
-    "file": "app-debug.apk",
-    "local_download": "HTTP 403 on artifact storage"
-  },
-  "release": {
-    "run": 50621457452,
-    "commit": "a7ea297",
-    "artifact": "https://github.com/bostikpet/Spanelska-slovicka/actions/runs/50621457452/artifacts/17364670904",
-    "zip_sha256": "e4300e7e6df0f2b0f7fd803f4ec9161d4dad0611deed28581a5ca1901e2dae46",
-    "signed": false,
-    "blocker": "Previous unsigned artifact only. First production signing requires protected main push."
+  "previous_release": {
+    "tag": "v0.6.0",
+    "commit": "a1daf81e428a9654bc3743d49f4d6c389275bf6f",
+    "run": 50649565915,
+    "signed": true,
+    "url": "https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.6.0/Spanelska-release.apk",
+    "apk_sha256": "49ac666eb532417c54746ce44b31b40aa42f7629fbd0be93adabfb0405e7c978",
+    "certificate_sha256": "6da88eaaeab04211c35c69ecbb5ce0c8e04fa241d5d13443acd0b2bdc4fe2be1"
   },
   "signing": {
     "environment": "android-release",
@@ -72,6 +16,16 @@
     "owner_setup": "docs/RELEASE.md",
     "provisioned": true,
     "owner_tool": "OpenSSL in Termux, no local JVM required",
-    "source": "Owner confirmed successful Termux setup and external backup. Environment restricted to main. Integration cannot list secrets (403). Verify by signing on main."
-  }
+    "source": "Owner confirmed external backup. Environment secrets and certificate pin verified by successful production signing job 156288661580."
+  },
+  "branch": "update-v070",
+  "update070": [
+    "JVM passed: existing 20 checks + mixed quotas, unique selection, shuffle, grading, intervals. UI wiring pending.",
+    "Data layer compiled against Android 35. SQLite migration fixture and dictionary hash passed. Backup v2, profile and practice need Android integration tests.",
+    "All app Kotlin compiled against SDK 35. UI, six modes, resume and backup preview connected. Legacy reports without timestamps accepted.",
+    "RegressionRunner and application compiled against SDK 35. Guard pins refreshed for user-requested AGENTS update. Workflow YAML and offline test syntax checked."
+  ],
+  "next": "PR emulator suite then production upgrade from v0.6.0 and public verification",
+  "phase": 4,
+  "status": "v0.7.0 in progress"
 }

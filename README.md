@@ -1,6 +1,10 @@
 # Španělská slovíčka
-Výchozí projektové podklady. Začni AGENTS.md a STATE.json. Ověření slovníku: python3 tools/check_database.py. Tento balíček není APK ani zkompilovaný Android projekt. Samostatný GitHub repozitář dosud není založen.
 
+Offline aplikace pro Android 6.0 a vyšší. [Vydání](https://github.com/bostikpet/Spanelska-slovicka/releases) · [Změny](CHANGELOG.md) · [Specifikace](docs/SPEC.md) · [Podpis](docs/RELEASE.md)
+
+Pro vývoj načti AGENTS.md a STATE.json. Rychlé kontroly jsou `bash tests/run_jvm.sh` s Kotlinem 2.0.21 a `python3 tools/check_database.py`. Android CI spouští také testy na emulátoru. Při aktualizaci nainstalujte podepsané APK přes předchozí vydání bez odinstalace.
+
+## Historické poznámky
 ## 0.1.0 – pracovní základ
 Android scaffold, lokální jméno a kontrola slovníku. Výukový algoritmus má samostatný test Kotlin/JVM, zatím není napojen na UI. Android kompilace čeká na CI. GitHub Actions sestavuje pouze debug APK; stabilní podpis bude řešen před vydáním. Pro CI je nutné nahrát obsah této složky do kořene samostatného repozitáře.
 

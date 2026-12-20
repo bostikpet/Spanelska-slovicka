@@ -4,37 +4,80 @@ import java.text.Normalizer
 import java.util.Locale
 import kotlin.random.Random
 
-data class Candidate(val id: String, val progress: Progress?)
+data class Candidate(val id: String, val progress: Progress?, val direction: String = "es-cs", val prompt: String = "")
 object Session {
-    fun select(items: List<Candidate>, day: Long, random: Random = Random.Default): List<String> {
-        val unique = items.distinctBy { it.id }
-        val due = unique.filter { it.progress != null && it.progress.due <= day }.shuffled(random).sortedBy { it.progress!!.due }
-        val fresh = unique.filter { it.progress == null }.shuffled(random)
-        val first = due.take(16) + fresh.take(4)
-        return (first + due.drop(16) + fresh.drop(4)).take(20).shuffled(random).map { it.id }
+    val directions = listOf("es-cs", "cs-es", "mixed")
+    val modes = listOf("choice", "write")
+    private val everyday = ("agua pan leche casa calle coche tren estación tienda dinero comida trabajo tiempo día noche " +
+        "hola gracias ayuda comer beber querer tener ir hacer hablar comprar dormir familia amigo escuela ciudad " +
+        "voda chléb mléko dům ulice auto vlak nádraží obchod peníze jídlo práce čas den noc ahoj děkuji pomoc " +
+        "jíst pít chtít mít jít dělat mluvit koupit spát rodina přítel škola město").split(" ").toSet()
+
+    fun select(items: List<Candidate>, day: Long, random: Random = Random.Default,
+               direction: String = "mixed", practice: Boolean = false): List<String> {
+        require(direction in directions)
+        val unique = items.filter { direction == "mixed" || it.direction == direction }.distinctBy { it.id }
+        val targetLength = 6 + (unique.mapNotNull { it.progress?.stage }.average().takeIf { it.isFinite() } ?: 0.0).toInt() * 2
+        fun queue(pool: List<Candidate>, limit: Int): List<Candidate> {
+            val known = pool.filter { it.progress != null && (practice || it.progress.due <= day) }
+                .shuffled(random).sortedWith(compareBy({ it.progress!!.stage }, { it.progress!!.due }))
+            if (practice) return known
+            val fresh = pool.filter { it.progress == null }.shuffled(random).sortedBy {
+                if (it.prompt in everyday) -1 else (it.prompt.length - targetLength).coerceAtLeast(0)
+            }
+            val dueSlots = limit * 4 / 5
+            return known.take(dueSlots) + fresh.take(limit - dueSlots) + known.drop(dueSlots) + fresh.drop(limit - dueSlots)
+        }
+        val groups = unique.groupBy { it.direction }.values
+        if (groups.isEmpty()) return emptyList()
+        val quota = 20 / groups.size
+        val queues = groups.map { queue(it, quota) }
+        return (queues.flatMap { it.take(quota) } + queues.flatMap { it.drop(quota) })
+            .take(20).shuffled(random).map { it.id }
     }
-    fun normalize(s: String) = Normalizer.normalize(s.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " "), Normalizer.Form.NFC)
-    private fun accents(s: String) = s.replace('á','a').replace('é','e').replace('í','i').replace('ó','o').replace('ú','u')
+
+    fun choices(options: List<String>, correct: Int, random: Random = Random.Default): Pair<List<String>, Int> {
+        val order = options.indices.shuffled(random)
+        return order.map { options[it] } to order.indexOf(correct)
+    }
+
+    private val spaces = Regex("\\s+")
+    private val marks = Regex("\\p{M}+")
+    fun normalize(s: String) = Normalizer.normalize(s.trim().lowercase(Locale.ROOT).replace(spaces, " "), Normalizer.Form.NFC)
+    fun fold(s: String) = normalize(s).split('ñ').joinToString("ñ") {
+        Normalizer.normalize(it, Normalizer.Form.NFD).replace(marks, "")
+    }
+
+    private fun near(a: String, b: String): Boolean {
+        if (a.count { it == 'ñ' } != b.count { it == 'ñ' }) return false
+        if (fold(a) == fold(b)) return true
+        if (maxOf(a.length, b.length) < 5 || kotlin.math.abs(a.length - b.length) > 1) return false
+        val i = a.commonPrefixWith(b).length
+        if (a.length != b.length) {
+            val (long, short) = if (a.length > b.length) a to b else b to a
+            return long.removeRange(i, i + 1) == short
+        }
+        if (a[i] == 'ñ' || b[i] == 'ñ') return false
+        return a.substring(i + 1) == b.substring(i + 1) ||
+            (i + 1 < a.length && a[i] == b[i + 1] && a[i + 1] == b[i] && a[i + 1] != 'ñ' &&
+                a.substring(i + 2) == b.substring(i + 2))
+    }
+
+    private val articlesMap = mapOf("un" to "el", "una" to "la", "unos" to "los", "unas" to "las",
+        "el" to "el", "la" to "la", "los" to "los", "las" to "las")
     fun grade(input: String, answers: List<String>, spanish: Boolean, articles: Map<String,String> = emptyMap()): Result {
         val value = normalize(input)
         if (value.isBlank()) return Result.WRONG
         val valid = answers.map(::normalize).toSet()
         if (value in valid) return Result.CORRECT
-        if (spanish) {
-            val article = value.substringBefore(' ')
-            val bare = value.substringAfter(' ', "")
-            if (article in setOf("el","la","los","las","un","una","unos","unas") && bare in valid && articles[bare] != null) {
-                val equivalent = mapOf("un" to "el", "una" to "la", "unos" to "los", "unas" to "las")
-                return if ((equivalent[article] ?: article) == articles[bare]) Result.CORRECT else Result.PARTIAL
-            }
-            if (valid.count { accents(it) == accents(value) } == 1) return Result.PARTIAL
+        val article = if (spanish) articlesMap[value.substringBefore(' ')] else null
+        val bare = if (article != null) value.substringAfter(' ', "") else value
+        if (article != null && bare in valid && bare in articles)
+            return if (article == articles[bare]) Result.CORRECT else Result.PARTIAL
+        val matches = valid.filter {
+            val typed = if (article != null && it in articles) bare else value
+            near(typed, it)
         }
-        // Only a missing or duplicated character in a longer word earns partial credit.
-        if (value.length >= 5 && valid.any { target ->
-            val longer = if(value.length > target.length) value else target
-            val shorter = if(value.length > target.length) target else value
-            longer.length == shorter.length + 1 && longer.indices.any { i -> longer.removeRange(i,i+1)==shorter }
-        }) return Result.PARTIAL
-        return Result.WRONG
+        return if (matches.size == 1) Result.PARTIAL else Result.WRONG
     }
 }

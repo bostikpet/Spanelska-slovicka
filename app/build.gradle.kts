@@ -2,7 +2,8 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "cz.spanelskaslovicka.app"
     compileSdk = 35
-    defaultConfig { applicationId = "cz.spanelskaslovicka.app"; minSdk = 23; targetSdk = 34; versionCode = System.getenv("SPAN_VERSION_CODE")?.toInt() ?: 6; versionName = "0.6.0" }
+    defaultConfig { applicationId = "cz.spanelskaslovicka.app"; minSdk = 23; targetSdk = 34; versionCode = System.getenv("SPAN_VERSION_CODE")?.toInt() ?: 21; versionName = "0.7.0" }
+    defaultConfig.testInstrumentationRunner = "cz.spanelskaslovicka.app.RegressionRunner"
     sourceSets.getByName("main").assets.srcDir(rootProject.file("database"))
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }

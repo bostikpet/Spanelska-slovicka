@@ -1,0 +1,113 @@
+package cz.spanelskaslovicka.app
+
+import android.app.Instrumentation
+import android.os.Bundle
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/** Uses only private test databases on the disposable CI emulator. */
+class RegressionRunner : Instrumentation() {
+    override fun onCreate(arguments: Bundle?) { super.onCreate(arguments); start() }
+
+    override fun onStart() {
+        val result = Bundle()
+        try {
+            checks()
+            result.putString("suite", "PASS_070")
+            finish(-1, result)
+        } catch (e: Throwable) {
+            result.putString("failure", e.stackTraceToString().take(1800))
+            finish(0, result)
+        }
+    }
+
+    private fun checks() {
+        val ctx = targetContext
+        val source = LearningStore(ctx, "source-test.db")
+        val target = LearningStore(ctx, "target-test.db")
+        val backup = Backup(source)
+        val transfer = Backup(target)
+        val file = File(ctx.filesDir, "dictionary-${source.lexicon.version}.sqlite")
+        file.writeText("interrupted copy")
+        check(source.lexicon.search("VODA").isNotEmpty())
+        check(file.inputStream().sha256() == source.lexicon.version)
+        check(source.lexicon.search("NIÑO").isNotEmpty())
+        check(source.lexicon.search("DŮM") == source.lexicon.search("dům"))
+        check(source.lexicon.search("dum").any { "dům" in it })
+        val profile = source.profile().put("name","Test").put("mode","write").put("write","mixed")
+        check(profile.getString("choice") == "es-cs")
+        source.saveProfile(profile)
+        val day = 20500L
+        for (mode in Session.modes) for (dir in Session.directions) {
+            val a = checkNotNull(source.start(dir, mode, day))
+            check(a.ids.toSet().size == 20 && a.mode == mode)
+            val actual = a.ids.map { checkNotNull(source.lookup(it)).direction }
+            check(if(dir=="mixed") actual.count { it=="es-cs" } == 10 else actual.all { it==dir })
+            check(source.answer(a,Result.UNKNOWN,day))
+            check(!source.answer(a,Result.UNKNOWN,day))
+        }
+        check(source.exportData().getJSONArray("history").length() == 6)
+        var a = checkNotNull(source.active())
+        while (a.position < a.ids.size) {
+            check(source.answer(a,Result.CORRECT,day))
+            a = checkNotNull(source.active())
+        }
+        val before = source.exportData().getJSONArray("progress").toString()
+        check(source.retry(a))
+        val retry = checkNotNull(source.active())
+        check(retry.practice && retry.ids.size == 1)
+        check(source.answer(retry,Result.CORRECT,day+2))
+        check(source.exportData().getJSONArray("progress").toString() == before)
+        check("Procvičení" in source.statistics())
+        val practice = checkNotNull(source.start("mixed","write",day,true))
+        check(source.answer(practice,Result.WRONG,day))
+        check(source.exportData().getJSONArray("progress").toString() == before)
+        val running = checkNotNull(source.start("mixed","write",day))
+        check(source.answer(running,Result.PARTIAL,day))
+        val q = checkNotNull(source.lookup(running.ids.first()))
+        profile.getJSONArray("reports").put(JSONObject().put("id", q.id).put("prompt",q.prompt)
+            .put("answers",JSONArray(q.answers)).put("note","poznámka"))
+        source.saveProfile(profile)
+        val bytes = backup.encode()
+        target.saveProfile(target.profile().put("name","Before"))
+        val snapshot = transfer.read(bytes.inputStream())
+        check(snapshot.version == 2 && snapshot.created != null)
+        check(transfer.restore(snapshot) == 0)
+        check(target.profile().toString() == source.profile().toString())
+        check(target.exportData().toString() == source.exportData().toString())
+        check(target.active() == source.active())
+        check(transfer.recovery()!!.profile.getString("name") == "Before")
+        val prior = target.exportData().toString()
+        val corrupt = JSONObject(String(bytes)).put("sha256","bad").toString()
+        for (invalid in listOf(corrupt, """{"version":3}""", String(bytes).dropLast(10))) {
+            check(runCatching { transfer.restore(transfer.read(invalid.byteInputStream())) }.isFailure)
+            check(target.exportData().toString() == prior)
+        }
+        // Force a real SQLite failure after earlier deletes to verify rollback.
+        target.writableDatabase.execSQL("CREATE TRIGGER failRestore BEFORE INSERT ON history BEGIN SELECT RAISE(ABORT,'test'); END")
+        check(runCatching { transfer.restore(snapshot) }.isFailure)
+        target.writableDatabase.execSQL("DROP TRIGGER failRestore")
+        check(target.exportData().toString() == prior && transfer.recovery()!!.profile.getString("name") == "Before")
+        val legacy = source.exportData()
+        for (table in listOf("active","history")) {
+            val rows = legacy.getJSONArray(table)
+            for(i in 0 until rows.length()) rows.getJSONObject(i).remove("practice")
+        }
+        legacy.getJSONArray("active").getJSONObject(0).put("direction","cs-es")
+        val old = legacy.getJSONArray("active").getJSONObject(0)
+        val ids = JSONArray(old.getString("ids"))
+        val available = (0 until ids.length()).map { ids.getString(it) }.filter { source.lookup(it)!!.direction=="cs-es" }
+        old.put("ids",JSONArray(available).toString())
+        val v1 = JSONObject().put("version",1).put("name","Legacy").put("learning",legacy)
+        transfer.restore(transfer.read(v1.toString().byteInputStream()))
+        check(target.profile().getString("name")=="Legacy")
+        check(target.active()!!.ids == available)
+        val missing = JSONArray(available).put("000000000000000000000000")
+        old.put("ids",missing.toString())
+        check(transfer.restore(transfer.read(v1.toString().byteInputStream())) == 1)
+        check(target.active()!!.ids == available)
+        source.close()
+        target.close()
+    }
+}

@@ -1,6 +1,7 @@
 name: Android CI
 on:
   push:
+    branches-ignore: [update-v070]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -13,8 +14,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check approved project rules and assign update version
         run: |
-          test "$(git hash-object AGENTS.md)" = '43667b5e03c8e0f13168cefbf64d9fa3f9fa5355'
-          echo "SPAN_VERSION_CODE=$((6 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          test "$(git hash-object AGENTS.md)" = '849a1531e5d373b4a116a61ad7cb6b5adb436156'
+          echo "SPAN_VERSION_CODE=$((20 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           python3 tools/check_database.py
       - uses: actions/setup-java@v4
         with:
@@ -41,7 +42,13 @@ jobs:
               }
           }
           EOF
-          gradle -I "$RUNNER_TEMP/audit.gradle" --no-daemon --no-build-cache -Pkotlin.incremental=false :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease :app:testReleaseUnitTest :app:auditRuntime
+          gradle -I "$RUNNER_TEMP/audit.gradle" --no-daemon --no-build-cache -Pkotlin.incremental=false :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease :app:testReleaseUnitTest :app:auditRuntime :app:assembleDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: regression-suite
+          path: app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
       - name: Test OpenSSL PKCS12 with disposable key and Android signer
         env:
           TEST_APK: app/build/outputs/apk/release/app-release-unsigned.apk
@@ -133,8 +140,8 @@ jobs:
     needs: [build, sign]
     if: >-
       always() && !cancelled() && needs.build.result == 'success' &&
-      ((github.event_name == 'pull_request' && github.head_ref == 'import-v060') ||
-       (needs.sign.result == 'success' && contains(github.event.head_commit.message, '[release-v0.6.0]')))
+      ((github.event_name == 'pull_request' && github.base_ref == 'main') ||
+       (needs.sign.result == 'success' && contains(github.event.head_commit.message, '[release-v0.7.0]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -145,6 +152,20 @@ jobs:
         with:
           name: ${{ github.event_name == 'pull_request' && 'spanelska-debug' || format('spanelska-signed-{0}', github.run_number) }}
           path: apk
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        if: github.event_name == 'pull_request'
+        with:
+          name: regression-suite
+          path: suite
+      - name: Verify the previous public APK before the upgrade test
+        if: github.event_name == 'push'
+        run: |
+          curl -fsSL --retry 2 https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.6.0/Spanelska-release.apk -o previous.apk
+          echo "49ac666eb532417c54746ce44b31b40aa42f7629fbd0be93adabfb0405e7c978  previous.apk" | sha256sum -c -
+          for apk in previous.apk apk/Spanelska-release.apk; do
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" |
+              grep -Fx "Signer #1 certificate SHA-256 digest: 6da88eaaeab04211c35c69ecbb5ce0c8e04fa241d5d13443acd0b2bdc4fe2be1"
+          done
       - name: Enable hardware acceleration on ephemeral runner
         run: sudo chown "$(id -un)" /dev/kvm
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
@@ -160,7 +181,7 @@ jobs:
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.repository == 'bostikpet/Spanelska-slovicka' &&
-      contains(github.event.head_commit.message, '[release-v0.6.0]')
+      contains(github.event.head_commit.message, '[release-v0.7.0]')
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -169,7 +190,7 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: spanelska-signed-${{ github.run_number }}
-      - name: Verify the exact signed APK and publish v0.6.0
+      - name: Verify the exact signed APK and publish v0.7.0
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -180,8 +201,8 @@ jobs:
           "$tools/apksigner" verify --verbose --print-certs Spanelska-release.apk > verified.txt
           cmp certificate.txt verified.txt
           "$tools/aapt" dump badging Spanelska-release.apk > manifest.txt
-          grep -F "package: name='cz.spanelskaslovicka.app'" manifest.txt | grep -F "versionName='0.6.0'"
-          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v0.6.0" --jq '[.[] | select(.ref=="refs/tags/v0.6.0")] | length')" = 0
-          gh release create v0.6.0 Spanelska-release.apk SHA256SUMS certificate.txt \
-            --target "$GITHUB_SHA" --title "Španělská slovíčka 0.6.0" \
-            --notes "Pro Android 6.0 a vyšší stáhněte Spanelska-release.apk. Při přechodu z debug verze nejprve exportujte zálohu dat a hlášení. Certifikát se liší od debug verze."
+          grep -F "package: name='cz.spanelskaslovicka.app'" manifest.txt | grep -F "versionName='0.7.0'"
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v0.7.0" --jq '[.[] | select(.ref=="refs/tags/v0.7.0")] | length')" = 0
+          gh release create v0.7.0 Spanelska-release.apk SHA256SUMS certificate.txt \
+            --target "$GITHUB_SHA" --title "Španělská slovíčka 0.7.0" \
+            --notes "Smíšené testy, ruční psaní, oddělené procvičování, širší zálohy a nové rozhraní. Stáhněte Spanelska-release.apk a nainstalujte přes podepsanou verzi 0.6.0 bez odinstalace. Doporučujeme předem exportovat zálohu."

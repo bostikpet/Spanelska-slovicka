@@ -1,4 +1,5 @@
 """Run only on a fresh, disposable Android CI emulator (English AOSP)."""
+import os
 import re
 import subprocess
 import sys
@@ -67,7 +68,15 @@ def main(apk):
     shell("wm", "density", "240")
     shell("input", "keyevent", "KEYCODE_WAKEUP")
     shell("wm", "dismiss-keyguard")
-    install(apk)
+    shell("cmd", "uimode", "night", "no")
+    previous = "previous.apk"
+    upgrade = os.path.isfile(previous)
+    install(previous if upgrade else apk)
+    if not upgrade:
+        install("suite/app-debug-androidTest.apk")
+        output = shell("am", "instrument", "-w", PACKAGE + ".test/" + PACKAGE + ".RegressionRunner")
+        if "PASS_070" not in output:
+            raise RuntimeError("Instrumentation failed: " + output.replace("\n", " ")[:600])
     start()
     tap("android.widget.EditText")
     shell("input", "text", "Offline")
@@ -76,6 +85,15 @@ def main(apk):
     find("Otázka 1 / 20")
     tap("Nevím")
     tap("Domů")
+    shell("am", "force-stop", PACKAGE)
+    if upgrade:
+        install(apk)
+    start()
+    find("¡Hola, Offline!")
+    find("Test · 1 z 20 hotovo")
+    tap("Nový test")
+    tap("Zrušit")
+    find("Test · 1 z 20 hotovo")
     tap("Nastavení a výsledky")
     tap("Exportovat zálohu")
     tap("SAVE")
@@ -87,7 +105,6 @@ def main(apk):
     tap("Domů")
     tap("Nastavení a výsledky")
     tap("Obnovit zálohu")
-    tap("Obnovit")
     filename = "spanelstina-zaloha.json"
     # Activate the document tile rather than its non-clickable caption.
     document = find(filename, item=True)
@@ -106,14 +123,28 @@ def main(apk):
                 break
         else:
             raise RuntimeError("Cannot focus backup document")
-    find("Pokračovat v testu")
+    tap("Obnovit")
+    find("Test · 1 z 20 hotovo")
     shell("am", "force-stop", PACKAGE)
-    install(apk)
+    shell("cmd", "uimode", "night", "yes")
     start()
     find("¡Hola, Offline!")
     tap("Pokračovat v testu")
     find("Otázka 2 / 20")
-    print("Offline quiz, backup restore and in-place reinstall passed.")
+    tap("Domů")
+    tap("Ruční psaní")
+    if find("Čeština → španělština").get("checked") != "true":
+        raise RuntimeError("Missing default writing direction")
+    tap("Oba směry")
+    tap("Nový test")
+    tap("Zahájit nový")
+    find("Otázka 1 / 20")
+    find("android.widget.EditText")
+    tap("Domů")
+    find("Test · 0 z 20 hotovo")
+    if find("Oba směry").get("checked") != "true":
+        raise RuntimeError("Mode did not persist")
+    print("Offline quiz, backup, process restart, night mode and replacement passed. Upgrade:", upgrade)
 
 
 if __name__ == "__main__":
