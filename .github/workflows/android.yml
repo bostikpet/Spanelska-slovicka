@@ -7,7 +7,70 @@ on:
 permissions:
   contents: read
 jobs:
+  previews:
+    if: github.ref == 'refs/heads/review-ceramic-071'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: ceramic-home
+          path: screenshots
+          run-id: 50662742138
+          github-token: ${{ github.token }}
+      - run: |
+          java tests/HomePreview.java phone phone-light compact compact-bottom light new dark | cut -d' ' -f3- | while read -r name data; do
+            echo "$data" | fold -w 3700 > "$name"
+          done
+      - run: |
+          i=0
+          while read -r part; do
+            echo "::notice::VIEW phone $i $part"
+            i=$((i+1))
+          done < phone.jpg
+      - run: |
+          i=0
+          while read -r part; do
+            echo "::notice::VIEW phone-light $i $part"
+            i=$((i+1))
+          done < phone-light.jpg
+      - run: |
+          i=0
+          while read -r part; do
+            echo "::notice::VIEW compact $i $part"
+            i=$((i+1))
+          done < compact.jpg
+      - run: |
+          i=0
+          while read -r part; do
+            echo "::notice::VIEW compact-bottom $i $part"
+            i=$((i+1))
+          done < compact-bottom.jpg
+      - run: |
+          i=0
+          while read -r part; do
+            echo "::notice::VIEW light $i $part"
+            i=$((i+1))
+          done < light.jpg
+      - run: |
+          i=0
+          while read -r part; do
+            echo "::notice::VIEW new $i $part"
+            i=$((i+1))
+          done < new.jpg
+      - run: |
+          i=0
+          while read -r part; do
+            echo "::notice::VIEW dark $i $part"
+            i=$((i+1))
+          done < dark.jpg
   build:
+    if: github.ref != 'refs/heads/review-ceramic-071'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
