@@ -1,0 +1,27 @@
+ŠPANĚLSKÁ SLOVÍČKA – ZDROJE A LICENCE
+20. 12. 2026
+
+Upravená slovníková databáze: CC BY-SA 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+
+FreeDict+WikDict, español-čeština a čeština-español, vydání 2026.12.07.
+Copyright (C) 2002–2026 Wiktionary contributors
+Copyright (C) 2014–2026 Karl Bartel (WikDict)
+https://freedict.org/ | https://www.wikdict.com/ | https://www.wiktionary.org/
+DBnary: Gilles Sérasset (2015), https://doi.org/10.3233/SW-140147
+Historie autorů hesel: https://es.wiktionary.org/wiki/HESLO a https://cs.wiktionary.org/wiki/HESLO (záložka historie).
+Původní TEI hlavičky a plné licence jsou přiloženy.
+
+Gramatické údaje: přispěvatelé Wiktionary, prostřednictvím Kaikki/Wiktextract.
+https://kaikki.org/eswiktionary/rawdata.html
+https://kaikki.org/eswiktionary/index.html
+https://es.wiktionary.org/wiki/Wikcionario:Derechos_de_autor
+Kaikki poskytuje data pod licencemi Wiktionary (CC BY-SA a GFDL); pro tento export volíme CC BY-SA 4.0.
+Tatu Ylonen (2022), Wiktextract: Wiktionary as Machine-Readable Structured Data, LREC, 1317–1325.
+
+Úpravy: slučování, filtrování, redakční návrhy překladů, gramatické obohacení, tvorba otázek a normalizace.
+
+Kontrolní zdroje (texty nejsou distribuovány): Tatoeba https://tatoeba.org/en/terms_of_use; OPUS OpenSubtitles v1 https://opus.nlpl.eu/datasets/OpenSubtitles/v1 a https://www.opensubtitles.org/; P. Lison a J. Tiedemann (2016), OpenSubtitles2016, LREC. Statistická pole a pořadí odvozené z OpenSubtitles jsou v tomto exportu odstraněny. Frekvenční a pravopisný soubor nejsou distribuovány.
+
+Integrace: v aplikaci zpřístupnit toto oznámení, plnou licenci a původní hlavičky v sekci O aplikaci / Licence. Při sdílení zachovat CC BY-SA 4.0 pro upravený slovník. Licence programu se posuzuje samostatně.
+Nejde o právní posudek ani garanci bezchybnosti překladů.
