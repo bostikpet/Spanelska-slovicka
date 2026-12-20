@@ -20,7 +20,9 @@
     "Local signing helper tested twice with disposable fixture, same certificate verified",
     "Android CI 50622399941 build passed and signing skipped on import-v060, guard 50622399989 passed",
     "Disposable local PKCS12 with simulated GitHub API and backup copy: signing shell verified fixture and rejected different expected fingerprint",
-    "80c5532: guard 50644280052 and Android CI 50644280044 passed. Disposable OpenSSL PKCS12 signed release APK with apksigner, JDK and Android certificate fingerprints matched. Production sign skipped on import-v060."
+    "80c5532: guard 50644280052 and Android CI 50644280044 passed. Disposable OpenSSL PKCS12 signed release APK with apksigner, JDK and Android certificate fingerprints matched. Production sign skipped on import-v060.",
+    "aa09e17: guard 50645322341, Android CI 50645322323 including disposable signature passed. Production signing skipped.",
+    "4 local tests without os.link passed. Interactive simulated GitHub CLI setup and retry passed. Live Android 16 setup and Secrets remain unverified."
   ],
   "not_verified": [
     "Installation and offline UI on Android",

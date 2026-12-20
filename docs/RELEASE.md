@@ -25,14 +25,14 @@ Při dotazu na přihlášení pro Git lze zvolit **No**. Jednorázový kód zade
 
 Pokud už jste v Termuxu přihlášení a máte přístup do Downloads, stačí níže uvedený blok. Na Androidu 16 skript používá OpenSSL bez místní Javy. Případný soubor release.p12 po pádu keytool nemažte. Platný klíč skript znovu použije, při poškození nebo nesprávném hesle skončí bez přepsání.
 
-Ve správci hesel vygenerujte a uložte náhodné heslo o 32 znacích z A–Z, a–z a číslic. Zajistěte si přístup k heslu i při ztrátě telefonu, odděleně od zálohy klíče. Heslo zadávejte jen do skryté výzvy skriptu. V Termuxu stáhněte [skript z konkrétního commitu](https://github.com/bostikpet/Spanelska-slovicka/blob/80c553269c2fcb8c4989ef28fd24a9e89395beb0/tools/setup_signing.py) a ověřte jeho SHA-256.
+Ve správci hesel vygenerujte a uložte náhodné heslo o 32 znacích z A–Z, a–z a číslic. Zajistěte si přístup k heslu i při ztrátě telefonu, odděleně od zálohy klíče. Heslo zadávejte jen do skryté výzvy skriptu. V Termuxu stáhněte [skript z konkrétního commitu](https://github.com/bostikpet/Spanelska-slovicka/blob/aa09e17ce10793ae6ba7ecd62e405de08ae7a93c/tools/setup_signing.py) a ověřte jeho SHA-256.
 
 ```sh
 cd "$HOME" &&
 (command -v openssl >/dev/null || pkg install -y openssl-tool) &&
 script=$(mktemp "$HOME/setup-signing.XXXXXXXX") &&
-curl -fsSLo "$script" https://raw.githubusercontent.com/bostikpet/Spanelska-slovicka/80c553269c2fcb8c4989ef28fd24a9e89395beb0/tools/setup_signing.py &&
-echo "332c612a7ee7cfad1b31b42cfbd4d4edbcca4655a8c2e44ae9a226390107b7d0  $script" | sha256sum -c - &&
+curl -fsSLo "$script" https://raw.githubusercontent.com/bostikpet/Spanelska-slovicka/aa09e17ce10793ae6ba7ecd62e405de08ae7a93c/tools/setup_signing.py &&
+echo "6b423019a91665ba0cae06be17d183e8b88799c7f1966c66c83c7cc615f8647a  $script" | sha256sum -c - &&
 python -I "$script"
 ```
 
