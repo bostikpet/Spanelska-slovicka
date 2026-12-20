@@ -1,0 +1,187 @@
+name: Android CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check approved project rules and assign update version
+        run: |
+          test "$(git hash-object AGENTS.md)" = '43667b5e03c8e0f13168cefbf64d9fa3f9fa5355'
+          echo "SPAN_VERSION_CODE=$((6 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          python3 tools/check_database.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+          cache-disabled: true
+      - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build and test both variants with reviewed runtime dependencies
+        run: |
+          cat > "$RUNNER_TEMP/audit.gradle" <<'EOF'
+          gradle.projectsEvaluated {
+              def app = gradle.rootProject.project(':app')
+              app.tasks.register('auditRuntime') {
+                  doLast {
+                      def allowed = ['org.jetbrains.kotlin:kotlin-stdlib:2.0.21', 'org.jetbrains:annotations:13.0']
+                      def actual = app.configurations.releaseRuntimeClasspath.resolvedConfiguration.resolvedArtifacts.collect { it.moduleVersion.id.toString() }
+                      println actual
+                      if (actual.sort() != allowed.sort()) throw new GradleException("Review changed runtime dependencies: $actual")
+                  }
+              }
+          }
+          EOF
+          gradle -I "$RUNNER_TEMP/audit.gradle" --no-daemon --no-build-cache -Pkotlin.incremental=false :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease :app:testReleaseUnitTest :app:auditRuntime
+      - name: Test OpenSSL PKCS12 with disposable key and Android signer
+        env:
+          TEST_APK: app/build/outputs/apk/release/app-release-unsigned.apk
+        run: python3 -B tests/test_signing.py
+      - name: Verify debug APK and packaged dictionary
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -F "package: name='cz.spanelskaslovicka.app'" "$RUNNER_TEMP/badging"
+          grep -F "launchable-activity: name='cz.spanelskaslovicka.app.MainActivity'" "$RUNNER_TEMP/badging"
+          ! grep -F "android.permission.INTERNET" "$RUNNER_TEMP/badging" || exit 1
+          unzip -p "$apk" assets/slovicka.sqlite | cmp database/slovicka.sqlite -
+          sha256sum "$apk"
+      - name: Audit release manifest, dependencies and dictionary
+        shell: bash
+        run: |
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -c 4 "$apk"
+          for file in "$apk" app/build/outputs/apk/debug/app-debug.apk; do
+            "$tools/aapt" dump badging "$file" > "$RUNNER_TEMP/manifest"
+            grep -F "package: name='cz.spanelskaslovicka.app'" "$RUNNER_TEMP/manifest"
+            grep -Fx "sdkVersion:'23'" "$RUNNER_TEMP/manifest"
+            grep -Fx "targetSdkVersion:'34'" "$RUNNER_TEMP/manifest"
+            if grep '^uses-permission' "$RUNNER_TEMP/manifest"; then exit 1; fi
+            if [[ "$file" == "$apk" ]] && grep '^application-debuggable' "$RUNNER_TEMP/manifest"; then exit 1; fi
+          done
+          grep -F "versionCode='$SPAN_VERSION_CODE'" "$RUNNER_TEMP/manifest"
+          unzip -p "$apk" assets/slovicka.sqlite | cmp database/slovicka.sqlite -
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spanelska-release-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spanelska-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    if: github.repository == 'bostikpet/Spanelska-slovicka' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected
+    environment: android-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: spanelska-release-unsigned
+          path: unsigned
+      - name: Sign on isolated runner and verify pinned identity
+        shell: bash
+        env:
+          SIGNING_STORE: ${{ secrets.SPAN_KEYSTORE_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.SPAN_STORE_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.SPAN_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$SIGNING_PASSWORD" && test -n "$SIGNING_STORE" || exit 1
+          [[ "$EXPECTED_CERT" =~ ^[0-9a-f]{64}$ ]]
+          dir=$(mktemp -d)
+          trap 'rm -f "$dir/key.p12"; rmdir "$dir"' EXIT
+          printf '%s' "$SIGNING_STORE" | base64 --decode > "$dir/key.p12"
+          unset SIGNING_STORE
+          actual=$(keytool -exportcert -alias spanelska -keystore "$dir/key.p12" -storepass:env SIGNING_PASSWORD | sha256sum | cut -d' ' -f1)
+          test "$actual" = "$EXPECTED_CERT"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$dir/key.p12" --ks-key-alias spanelska --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --out Spanelska-release.apk unsigned/app-release-unsigned.apk
+          unset SIGNING_PASSWORD
+          "$signer" verify --verbose --print-certs Spanelska-release.apk > certificate.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT" certificate.txt
+          sha256sum Spanelska-release.apk > SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: spanelska-signed-${{ github.run_number }}
+          path: |
+            Spanelska-release.apk
+            SHA256SUMS
+            certificate.txt
+          if-no-files-found: error
+
+  offline:
+    needs: [build, sign]
+    if: >-
+      always() && !cancelled() && needs.build.result == 'success' &&
+      ((github.event_name == 'pull_request' && github.head_ref == 'import-v060') ||
+       (needs.sign.result == 'success' && contains(github.event.head_commit.message, '[release-v0.6.0]')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: ${{ github.event_name == 'pull_request' && 'spanelska-debug' || format('spanelska-signed-{0}', github.run_number) }}
+          path: apk
+      - name: Enable hardware acceleration on ephemeral runner
+        run: sudo chown "$(id -un)" /dev/kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 30
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: python3 tests/offline_apk.py apk/*.apk
+
+  publish:
+    needs: [sign, offline]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.repository == 'bostikpet/Spanelska-slovicka' &&
+      contains(github.event.head_commit.message, '[release-v0.6.0]')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: spanelska-signed-${{ github.run_number }}
+      - name: Verify the exact signed APK and publish v0.6.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs Spanelska-release.apk > verified.txt
+          cmp certificate.txt verified.txt
+          "$tools/aapt" dump badging Spanelska-release.apk > manifest.txt
+          grep -F "package: name='cz.spanelskaslovicka.app'" manifest.txt | grep -F "versionName='0.6.0'"
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v0.6.0" --jq '[.[] | select(.ref=="refs/tags/v0.6.0")] | length')" = 0
+          gh release create v0.6.0 Spanelska-release.apk SHA256SUMS certificate.txt \
+            --target "$GITHUB_SHA" --title "Španělská slovíčka 0.6.0" \
+            --notes "Pro Android 6.0 a vyšší stáhněte Spanelska-release.apk. Při přechodu z debug verze nejprve exportujte zálohu dat a hlášení. Certifikát se liší od debug verze."
