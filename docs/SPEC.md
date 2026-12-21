@@ -1,5 +1,5 @@
 # Specifikace 20.12.2026
-Nativní Android Kotlin, minSdk 23 (návrh), samostatný repozitář Spanelska-slovicka, navržený applicationId cz.spanelskaslovicka.app. Bez síťového oprávnění, registrace, reklam, serveru, výslovnosti a témat. Jeden lokální uživatel na zařízení, vlastní jméno při prvním spuštění, změna jména bez resetu. Stejná APK pro všechny.
+Nativní Android Kotlin, minSdk 23 (návrh), samostatný repozitář Spanelska-slovicka, navržený applicationId cz.spanelskaslovicka.app. Bez síťového oprávnění, registrace, reklam, serveru a témat. Jeden lokální uživatel na zařízení, vlastní jméno při prvním spuštění, změna jména bez resetu. Stejná APK pro všechny.
 ## Funkce
 Úvod: jméno, směr ES-CS/CS-ES, výběr ze 3 nebo psaní, start/pokračovat. Zapamatovat nastavení. Test 20 unikátních otázek, nevím, okamžitá zpětná vazba, procvičit chyby po testu, obnovit rozpracovaný test po ukončení procesu. Slovník vyhledávat obousměrně. Statistiky, záloha/obnova a lokální hlášení chyby s exportem v nastavení. Automatický světlý/tmavý režim.
 ## Data
@@ -27,7 +27,7 @@ Zachovat nadpis Slovníček, osobní pozdrav, kartu průběhu při aktivním tes
 
 ## 0.8.0 – učebnice
 
-Výchozí obecný slovník zachovává původní ID a šest režimů. Volič Zdroj nastavuje procvičování. Tlačítko Slovník dál hledá v obecném slovníku. Fiesta 1 používá původní fiesta_1_v3.json (partial_unverified, 1 357 položek). Lekce 1–15 jsou předvolené. Skupina 16 obsahuje 51 nepřiřazených položek rejstříku M–Z. Vše zahrne i tuto skupinu. Žádné výběr vyčistí. Použít ho uloží. Prázdný výběr vyžaduje novou volbu před začátkem testu.
+Výchozí obecný slovník zachovává původní ID a šest režimů. Volič Zdroj nastavuje procvičování. Slovník hledá v obecném slovníku i ve zvolené učebnici. Fiesta 1 používá původní fiesta_1_v3.json (partial_unverified, 1 357 položek). Lekce 1–15 jsou předvolené. Skupina 16 obsahuje 51 nepřiřazených položek rejstříku M–Z. Vše zahrne i tuto skupinu. Žádné výběr vyčistí. Použít ho uloží. Prázdný výběr vyžaduje novou volbu před začátkem testu.
 
 Další balíček se stejným schématem a jazyky přidejte do assets/books a index.json s ID, názvem, souborem, SHA-256 a případným ID doplňku extra. Zachovejte package_id a ID položek i při přesunu mezi lekcemi. Otázku určuje package_id:směr:id, znalost navíc režim. Od 0.8.1 platí pro učebnice všech šest kombinací. Obecný slovník a učebnice sdílejí Session, Review a transakce LearningStore. Standard je nejvýše 20 různých zadání. Nabízené nesprávné možnosti pocházejí z celé učebnice, vylučují evidované alternativy. Významy mimo dodaná data nejsou ověřené.
 
@@ -38,3 +38,11 @@ Záloha v2 zahrnuje profil s výběrem, historii, pokrok, hlášení a konkrétn
 Profil v záloze v2 má volitelné direction a theme. Starší profil převezme dosavadní směr aktuálního zdroje a způsobu, motiv podle systému. Změny platí pro nový test. Rozpracovaný test uchovává ID a způsob. Oba směry se střídají od náhodného začátku, dokud jsou dostupná různá zadání z obou stran. Statistiky rozlišují skutečný směr, zdroj, způsob a nácvik. Historie vyřazených obecných ID bez dohledatelného směru je v archivu.
 
 Sdílená komponenta Azulejo zajišťuje ornament, nadpisy, tlačítka a vstupy. Nastavení nabízí Podle systému, Světlý a Tmavý. Psaní předává Androidu od API 24 jazykový požadavek podle odpovědi. Klávesnice ho může ignorovat. Ověřit lze i akcí Hotovo. Chybný text se ukazuje jen ve zpětné vazbě. Změna projektových pravidel na žádost vlastníka vyžaduje aktualizaci kontrolních otisků v obou postupech CI.
+
+## 0.8.1 s výslovností
+
+Tag v0.8.1-tts rozlišuje vyšší versionCode od původní 0.8.1. Autoři aplikace: Petr Boštík a Ferda. Podpis je na úvodní obrazovce a v nastavení s aktuální verzí.
+
+Android TextToSpeech používá jen instalovaný offline hlas z výchozího modulu. V nastavení Výslovnost lze vyzkoušet hlas a otevřít návod. Instalace hlasových dat probíhá mimo aplikaci a může vyžadovat připojení. Bez hlasu lze dál studovat. Síťové oprávnění se nepřidává. Při psaní španělské odpovědi nebo jejím výběru se před hodnocením nenabízí čtení odpovědi. Při odchodu a novém požadavku se přehrávání ruší.
+
+Volitelná pole profilu a zálohy v2 jsou speechRegion (es-ES nebo es-MX), speechSlow a speechAuto. Při absenci hodnot platí es-ES, normální tempo a automatika vypnutá. eSpeak NG 1.52.0 slouží pouze v izolovaném emulátoru PR. CI ověří hash a podpis testovacího enginu před instalací. Produkční emulátor bez hlasu testuje návod. Změny AGENTS.md vyžádané vlastníkem jsou promítnuty do obou kontrolních otisků.

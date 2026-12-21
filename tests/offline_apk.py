@@ -83,6 +83,11 @@ def main(apk):
     upgrade = os.path.isfile(previous)
     install(previous if upgrade else apk)
     if not upgrade:
+        install("espeak.apk")
+        shell("settings", "put", "secure", "tts_default_synth", "com.reecedunn.espeak")
+        shell("am","start","-W","-n","com.reecedunn.espeak/.eSpeakActivity")
+        time.sleep(6)
+        shell("input","keyevent","KEYCODE_HOME")
         install("suite/app-debug-androidTest.apk")
         output = shell("am", "instrument", "-w", PACKAGE + ".test/" + PACKAGE + ".RegressionRunner")
         if "PASS_070" not in output:
@@ -108,6 +113,22 @@ def main(apk):
     tap("Zrušit")
     find("Test · 1 z 20 hotovo")
     tap("Nastavení a výsledky")
+    tap("Výslovnost")
+    if find("Vypnuto").get("checked") != "true":
+        raise RuntimeError("Autoplay must be opt-in")
+    if upgrade:
+        # The clean AOSP release emulator normally has no Spanish voice.
+        find("Žádný dostupný offline hlas.")
+        tap("Vyzkoušet hlas")
+        find("Offline výslovnost")
+        tap("Zavřít")
+    tap("Pomalejší")
+    tap("Zpět do nastavení")
+    tap("Výslovnost")
+    if find("Pomalejší").get("checked") != "true":
+        raise RuntimeError("Speech rate not persisted")
+    snapshot("speech", "Vyzkoušet hlas")
+    tap("Zpět do nastavení")
     tap("Tmavý")
     if find("Tmavý").get("checked") != "true":
         raise RuntimeError("Dark override not selected")
@@ -200,6 +221,9 @@ def main(apk):
         snapshot("home-" + theme)
         tap("Pokračovat v testu")
         snapshot("question-" + theme, "Fiesta 1 · Lekce 1")
+        tree = adb("exec-out","cat","/data/local/tmp/test-screen.xml")
+        if ("Přehrát španělsky" in tree) != ("Španělština → čeština" in tree):
+            raise RuntimeError("Unexpected speaker before grading")
         tap("android.widget.EditText")
         shell("input", "text", "zzztest")
         find("Ověřit")
@@ -209,6 +233,8 @@ def main(apk):
         tap("Ověřit")
         find("Tvoje odpověď: zzztest")
         snapshot("result-" + theme,"Další otázka")
+        if "Přehrát španělsky" not in adb("exec-out","cat","/data/local/tmp/test-screen.xml"):
+            raise RuntimeError("No speaker after grading")
         tap("Domů")
         find("Slovníček")
     shell("settings", "put", "system", "font_scale", "1.3")

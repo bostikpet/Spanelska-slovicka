@@ -1,5 +1,9 @@
 # Změny
 
+## 0.8.1 – vydání s výslovností (v0.8.1-tts)
+
+Offline předčítání španělštiny, výběr hlasu a tempa, volitelné přehrávání po vyhodnocení a autorský podpis. Zachována původní verze 0.8.1 pod vlastním tagem.
+
 ## 0.8.1
 
 Šest kombinací u obou zdrojů. Střídání směrů, volitelný světlý a tmavý motiv a sjednocený vzhled Azulejo. Přehlednější zadání a oprava chyby, rozdělení výsledků podle skutečného směru.

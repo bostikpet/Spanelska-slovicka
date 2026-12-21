@@ -131,6 +131,27 @@ internal class Azulejo(
         return result
     }
 
+    fun spokenRow(value: String, size: Float, tint: Int, play: () -> Unit): LinearLayout {
+        val row = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
+        val centered = size >= 21f
+        if (centered) row.addView(View(host), LayoutParams(dp(48),1))
+        row.addView(title(value,size).apply {
+            if (!centered) {
+                typeface = Typeface.DEFAULT
+                gravity = Gravity.START
+            }
+            setTextColor(tint)
+            setPadding(0,dp(4),0,dp(4))
+        },share())
+        row.addView(ImageButton(host).apply {
+            contentDescription = "Přehrát španělsky"
+            setImageDrawable(icon(R.drawable.ceramic_speaker,ink))
+            background = RippleDrawable(ColorStateList.valueOf(0x447897BC),null,box(Color.WHITE,24))
+            setOnClickListener { if (root.isAttachedToWindow) play() }
+        },LayoutParams(dp(48),dp(48)))
+        return row
+    }
+
     fun input() = EditText(host).apply {
         setTextColor(ink)
         setHintTextColor(if (paper == cream) color("52637D") else color("AEC5E0"))
@@ -191,8 +212,8 @@ internal class Azulejo(
     }
 
     fun select(label: String, symbol: Int, paired: Boolean, options: List<Pair<String,String>>,
-               current: String, changed: (String) -> Unit) {
-        body.addView(title(label,18f,symbol),full(13))
+               current: String, container: LinearLayout = body, changed: (String) -> Unit) {
+        container.addView(title(label,18f,symbol),full(13))
         val horizontal = paired && !compact
         val group = RadioGroup(host).apply {
             orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
@@ -230,7 +251,7 @@ internal class Azulejo(
             if (key == current) group.check(radio.id)
         }
         group.setOnCheckedChangeListener { g,id -> changed(g.findViewById<RadioButton>(id).tag as String) }
-        body.addView(group,full(6))
+        container.addView(group,full(6))
     }
 
     fun actions(active: Boolean, begin: (Boolean) -> Unit, dictionary: () -> Unit, settings: () -> Unit) {

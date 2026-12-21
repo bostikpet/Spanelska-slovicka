@@ -28,3 +28,8 @@ Platí pro celý repozitář. Před každou prací načti tento soubor, STATE.js
 - Každý zdroj má dvě metody a tři nezávislé směry včetně střídání. Neměň směr při změně metody ani zdroje. Jazyk klávesnice, alternativy a statistiky odvozuj od konkrétní otázky. Při změnách testuj všech šest kombinací u obou zdrojů.
 - Na všech obrazovkách používej sdílené Azulejo, lokální ornament, Fraunces, krémovou, modrou a zlatou. Zachovej systémový, světlý a tmavý motiv, stejnou geometrii a dotykové cíle od 48 dp.
 - Zachovej jediný údaj o pořadí otázky, zdroj, lekci, směr, dostupné Ověřit i s klávesnicí a zpětnou vazbu se zadáním, překladem, chybným vstupem a hlášením. Před vydáním kontroluj snímky v obou motivech.
+
+## Závazné od 0.8.1 s výslovností
+- Používej jen nainstalované offline hlasy Android TTS. Nepřidávej internetové oprávnění, server ani nahrávky. Ověř v režimu letadlo dokončení syntézy i chování bez hlasu. Zastav řeč při navigaci a zruš čekající požadavky.
+- Reproduktor ve slovníku a při vyhodnocení patří ke španělštině. Před vyhodnocením smí číst jen španělské zadání. Zachovej es-ES, es-MX, dvě rychlosti a volitelné přehrání po odpovědi. Starší profily a zálohy mají výchozí es-ES, normální rychlost a automatiku vypnutou.
+- Zachovej text „Autoři aplikace: Petr Boštík a Ferda“ dole na hlavní obrazovce a v části O aplikaci s verzí z nainstalovaného balíčku.
