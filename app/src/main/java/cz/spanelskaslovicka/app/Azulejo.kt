@@ -12,9 +12,11 @@ import android.widget.LinearLayout.LayoutParams
 import kotlin.math.roundToInt
 
 internal class Azulejo(
-    private val host: Activity, private val root: LinearLayout, night: Boolean, name: String?
+    private val host: Activity, private val root: LinearLayout, night: Boolean, name: String?,
+    private val language: Language
 ) {
     private val config = host.resources.configuration
+    private val decorated = language.theme == "azulejo"
     private val compact = config.screenWidthDp < 360 || config.fontScale > 1.15f
     private fun dp(n: Int) = (n * host.resources.displayMetrics.density).roundToInt()
     private fun color(hex: String) = Color.parseColor("#$hex")
@@ -62,7 +64,7 @@ internal class Azulejo(
                 scaleType = ImageView.ScaleType.CENTER_CROP
             }, LayoutParams(0,-1,1f))
         }
-        root.addView(strip,LayoutParams(-1,dp(if (name == null) 26 else 39)))
+        if (decorated) root.addView(strip,LayoutParams(-1,dp(if (name == null) 26 else 39)))
         root.addView(rule(),LayoutParams(-1,dp(1)))
         val side = maxOf(dp(if (compact) 14 else 22), (dp(config.screenWidthDp)-dp(580))/2)
         body.setPadding(side,0,side,0)
@@ -71,7 +73,7 @@ internal class Azulejo(
     }
 
     private fun greeting(name: String) {
-        body.addView(title("Slovníček",if (compact) 32f else 38f),full(8))
+        body.addView(title(host.getString(R.string.app_name),if (compact) 22f else 26f),full(8))
         val flourish = LinearLayout(host).apply { gravity = Gravity.CENTER }
         flourish.addView(rule(),LayoutParams(dp(54),dp(1)))
         flourish.addView(title("  ✤  ",15f).apply {
@@ -80,13 +82,14 @@ internal class Azulejo(
         })
         flourish.addView(rule(),LayoutParams(dp(54),dp(1)))
         body.addView(flourish,full())
-        body.addView(title("¡Hola, $name!",21f),full())
+        body.addView(title("${language.greeting}, $name!",21f),full())
     }
 
     private fun action(label: String, symbol: Int, fill: Int, tint: Int, size: Float, click: () -> Unit) =
         Button(host).apply {
             text = label
             isAllCaps = false
+            setSingleLine(false)
             typeface = if (size >= 18f) serif else Typeface.DEFAULT_BOLD
             textSize = size
             minWidth = 0
@@ -144,7 +147,7 @@ internal class Azulejo(
             setPadding(0,dp(4),0,dp(4))
         },share())
         row.addView(ImageButton(host).apply {
-            contentDescription = "Přehrát španělsky"
+            contentDescription = if (language.adverb.isBlank()) "Přehrát · ${language.name}" else "Přehrát ${language.adverb}"
             setImageDrawable(icon(R.drawable.ceramic_speaker,ink))
             background = RippleDrawable(ColorStateList.valueOf(0x447897BC),null,box(Color.WHITE,24))
             setOnClickListener { if (root.isAttachedToWindow) play() }
@@ -193,7 +196,7 @@ internal class Azulejo(
             progressBackgroundTintList = ColorStateList.valueOf(color("5277A5"))
         },full(4))
         row.addView(info,share())
-        row.addView(ImageView(host).apply {
+        if (decorated) row.addView(ImageView(host).apply {
             setImageResource(R.drawable.azulejo)
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = box(blue,30)

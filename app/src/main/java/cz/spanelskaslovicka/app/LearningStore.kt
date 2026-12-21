@@ -37,16 +37,35 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
         db.execSQL("INSERT INTO profile VALUES(1,?)", arrayOf(profile.toString()))
     }
 
-    fun profile(): JSONObject = readableDatabase.rawQuery("SELECT data FROM profile", null).use {
-        check(it.moveToFirst())
-        JSONObject(it.getString(0))
+    // A package can be larger than one CursorWindow. Read the single scalar directly.
+    fun profile(): JSONObject = readableDatabase.compileStatement("SELECT data FROM profile").use {
+        JSONObject(it.simpleQueryForString())
     }
+
+    private var catalog: Books? = null
+    internal fun invalidateBooks() { catalog = null }
+    internal val books: Books get() = catalog ?: Books(app.assets, profile().optJSONArray("packages") ?: JSONArray())
+        .also { catalog = it }
 
     fun saveProfile(profile: JSONObject) {
-        writableDatabase.execSQL("UPDATE profile SET data=? WHERE id=1", arrayOf(profile.toString()))
+        val packages = profile.optJSONArray("packages")
+        val changed = packages?.toString() != profile().optJSONArray("packages")?.toString()
+        val replacement = if (changed) Books(app.assets, packages ?: JSONArray()) else null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL("UPDATE profile SET data=? WHERE id=1", arrayOf(profile.toString()))
+            if (replacement != null) {
+                catalog = replacement
+                reconcile()
+            }
+            db.setTransactionSuccessful()
+        } catch (e: Exception) {
+            invalidateBooks()
+            throw e
+        } finally { db.endTransaction() }
     }
 
-    internal val books = Books(app.assets)
     val backupVersion by lazy {
         (lexicon.version + app.assets.open("books/index.json").sha256()).byteInputStream().sha256()
     }
@@ -67,8 +86,8 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
     }
 
     fun grade(q: Question, input: String): Result {
-        val spanish = q.direction == "cs-es"
-        if (':' in q.id) return Session.grade(input, q.answers.flatMap(::forms), spanish)
+        val spanish = q.direction == "cs-es" && books.language(q.id.substringBefore(':')).id=="es"
+        if (':' in q.id) return Session.grade(input, if (q.id.startsWith("fiesta_1:")) q.answers.flatMap(::forms) else q.answers, spanish)
         return Session.grade(input, q.answers, spanish, if (spanish) articles(q.answers) else emptyMap())
     }
 
@@ -164,10 +183,13 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
                 val id = c.getString(0)
                 val key = id.substringBefore(':',"general")
                 val dir = if (':' in id) id.split(':')[1] else generalDirections[id]
-                val arrow = when(dir) { "cs-es" -> "CZ → ES"; "es-cs" -> "ES → CZ"; else -> "Archiv" }
+                val code = books.language(key).id.uppercase()
+                val arrow = when(dir) { "cs-es" -> "CZ → $code"; "es-cs" -> "$code → CZ"; else -> "Archiv" }
                 val mode = if(c.getString(1)=="choice") "výběr" else "psaní"
                 val kind = if(c.getInt(2)==1) "Procvičení" else "Test"
-                val row = totals.getOrPut("${books.titles[key] ?: key} · $arrow · $mode · $kind") { IntArray(4) }
+                val title = books.titles[key] ?: key
+                val label = if (books.titles.values.count { it==title }>1) "$title ($key)" else title
+                val row = totals.getOrPut("$label · $arrow · $mode · $kind") { IntArray(4) }
                 for (i in row.indices) row[i] += c.getInt(3+i)
             }
         }

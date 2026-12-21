@@ -23,22 +23,50 @@ internal fun forms(word: String): Set<String> {
         .filter { it.isNotBlank() }.toSet()
 }
 
-internal class Books(private val assets: AssetManager) {
+internal class Language(data: JSONObject) {
+    val id = data.getString("id")
+    val name = data.getString("name")
+    val voices = data.getJSONArray("voices").strings()
+    val sample = data.getString("sample")
+    val theme = data.getString("theme")
+    val adverb = data.optString("adverb","")
+    val greeting = data.optString("greeting","Ahoj")
+}
+
+internal class Books(private val assets: AssetManager, imports: JSONArray = JSONArray()) {
     private fun read(file: String) = assets.open("books/$file").bufferedReader().use { it.readText() }
     private val catalog = JSONArray(read("index.json"))
     val titles = linkedMapOf("general" to "Obecný slovník")
     private val loaders = mutableMapOf<String, Lazy<Book>>()
+    private val spanish = Language(JSONObject(read("spanish.json")))
+    private val languages = mutableMapOf<String,Language>()
+    private val licenses = mutableMapOf<String,String>()
+    fun language(source: String) = languages[source] ?: spanish
+    fun credits(source: String) = licenses[source].orEmpty()
     init {
+        for (i in 0 until imports.length()) {
+            val data = imports.getJSONObject(i)
+            val key = data.getString("package_id")
+            languages[key] = Language(data.getJSONObject("language")).let { if (it.id == spanish.id) spanish else it }
+            val info = data.getJSONObject("license")
+            licenses[key] = listOf("author","name","url").joinToString("\n") { info.getString(it) }
+            loaders[key] = lazy { Book(key,data,-1) }
+        }
         for (i in 0 until catalog.length()) {
             val entry = catalog.getJSONObject(i)
             val key = entry.getString("id")
             require(key.matches(Regex("[a-z0-9_]+")) && key !in titles)
             titles[key] = entry.getString("name")
+            if (entry.has("credits")) licenses[key] = read(entry.getString("credits"))
             loaders[key] = lazy {
                 val file = entry.getString("file")
                 check(assets.open("books/$file").sha256() == entry.getString("sha256"))
                 Book(key, JSONObject(read(file)), entry.optInt("extra",-1))
             }
+        }
+        for (i in 0 until imports.length()) {
+            val data = imports.getJSONObject(i)
+            titles[data.getString("package_id")] = data.getString("name")
         }
     }
     operator fun get(id: String) = loaders[id]?.value
@@ -46,16 +74,19 @@ internal class Books(private val assets: AssetManager) {
 }
 
 internal class Book(val key: String, data: JSONObject, private val extra: Int) {
-    private data class Word(val id: String, val lesson: Int, val es: String, val cs: List<String>)
+    private data class Word(val id: String, val lesson: Int, val text: String, val cs: List<String>)
     private val words = mutableListOf<Word>()
     private val rows = mutableMapOf<String, Word>()
     private val translations = mutableMapOf<Pair<String,String>, MutableSet<String>>()
     private val pool = mutableMapOf<String,List<String>>()
+    val hasLessons = data.optString("kind",if (key=="fiesta_1") "book" else "phrases") == "book"
+    private val legacy = key=="fiesta_1"
+    private fun variants(text: String) = if (legacy) forms(text) else setOf(Session.match(text))
     val lessons = linkedMapOf<Int,String>()
 
     init {
         require(data.getString("package_id")==key && data.getInt("schema_version")==1)
-        require(data.getJSONArray("language_pair").strings()==listOf("es","cs"))
+        require(data.getJSONArray("language_pair").strings()==listOf(data.optJSONObject("language")?.getString("id") ?: "es","cs"))
         val groups = data.getJSONArray("lessons")
         for (i in 0 until groups.length()) {
             val group = groups.getJSONObject(i)
@@ -65,30 +96,31 @@ internal class Book(val key: String, data: JSONObject, private val extra: Int) {
             val entries = group.getJSONArray("entries")
             for (j in 0 until entries.length()) {
                 val e = entries.getJSONObject(j)
-                val w = Word(e.getString("id"), lesson, e.getString("es"), e.getJSONArray("cs").strings())
-                require(w.id.matches(Regex("[a-zA-Z0-9_-]+")) && w.es.isNotBlank() && w.cs.isNotEmpty())
+                val w = Word(e.getString("id"), lesson, e.getString(if (data.has("language")) "text" else "es"), e.getJSONArray("cs").strings())
+                require(w.id.matches(Regex("[a-zA-Z0-9_-]+")) && w.text.isNotBlank() && w.cs.isNotEmpty())
                 words.add(w)
                 for (dir in listOf("es-cs","cs-es")) {
                     require(rows.put("$key:$dir:${w.id}",w) == null)
-                    val spanish = dir == "cs-es"
-                    val prompts = if (spanish) w.cs else listOf(w.es)
-                    val answers = if (spanish) listOf(w.es) else w.cs
-                    for (prompt in prompts) for (form in forms(prompt)) {
+                    val reverse = dir == "cs-es"
+                    val prompts = if (reverse) w.cs else listOf(w.text)
+                    val answers = if (reverse) listOf(w.text) else w.cs
+                    for (prompt in prompts) for (form in variants(prompt)) {
                         translations.getOrPut(dir to form) { linkedSetOf() }.addAll(answers)
                     }
                 }
             }
         }
-        pool["cs-es"] = words.map { it.es }.distinct()
+        pool["cs-es"] = words.map { it.text }.distinct()
         pool["es-cs"] = words.flatMap { it.cs }.distinct()
     }
 
     fun selection(p: JSONObject): Set<Int> {
+        if (!hasLessons) return lessons.keys
         val array = p.optJSONArray("lessons:$key") ?: return lessons.keys.filter { it != extra }.toSet()
         return List(array.length()) { array.getInt(it) }.intersect(lessons.keys)
     }
 
-    private fun prompt(w: Word, dir: String) = if (dir=="cs-es") w.cs.first() else w.es
+    private fun prompt(w: Word, dir: String) = if (dir=="cs-es") w.cs.first() else w.text
 
     fun candidates(dir: String, selected: Set<Int>, progress: Map<String,Progress>) =
         words.filter { it.lesson in selected }.map {
@@ -100,23 +132,32 @@ internal class Book(val key: String, data: JSONObject, private val extra: Int) {
         val term = Session.fold(query)
         if (term.isBlank()) return emptyList()
         return words.asSequence().filter { w ->
-            term in Session.fold(w.es) || w.cs.any { term in Session.fold(it) }
-        }.map { it.es + " — " + it.cs.joinToString(", ") }.distinct().take(100).toList()
+            term in Session.fold(w.text) || w.cs.any { term in Session.fold(it) }
+        }.map { it.text + " — " + it.cs.joinToString(", ") }.distinct().take(100).toList()
     }
 
-    fun lesson(id: String) = rows[id]?.let { lessons[it.lesson] }
+    fun lesson(id: String) = if (!hasLessons) null else rows[id]?.let { lessons[it.lesson] }
+
+    fun validateOptions() {
+        val distinct = pool.mapValues { (_, values) -> values.mapTo(hashSetOf(),Session::match) }
+        for ((key, answers) in translations) {
+            val blocked = answers.mapTo(hashSetOf(), Session::match)
+            val options = distinct.getValue(key.first)
+            require(options.size - blocked.count { it in options } >= 2)
+        }
+    }
 
     fun lookup(id: String): Question? {
         val w = rows[id] ?: return null
         val dir = id.split(':')[1]
         val prompt = prompt(w,dir)
-        val correct = if (dir=="cs-es") w.es else w.cs.first()
+        val correct = if (dir=="cs-es") w.text else w.cs.first()
         val accepted = linkedSetOf(correct)
-        for (form in forms(prompt)) accepted.addAll(translations.getValue(dir to form))
-        val blocked = accepted.flatMapTo(mutableSetOf(),::forms)
+        for (form in variants(prompt)) accepted.addAll(translations.getValue(dir to form))
+        val blocked = accepted.flatMapTo(mutableSetOf(),::variants)
         val options = mutableListOf(correct)
         for (option in pool.getValue(dir).shuffled()) {
-            val keys = forms(option)
+            val keys = variants(option)
             if (keys.any { it in blocked }) continue
             options.add(option)
             blocked.addAll(keys)

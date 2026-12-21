@@ -1,3 +1,7 @@
+## PetFerda – Klábosník 0.9.0
+
+Nový název a ikona, 2 616 dvojic Tatoeba, jazyky a zdroje ze ZIP, offline hlasy podle otázky, přenos importů se zálohou.
+
 # Změny
 
 ## 0.8.1 – vydání s výslovností (v0.8.1-tts)

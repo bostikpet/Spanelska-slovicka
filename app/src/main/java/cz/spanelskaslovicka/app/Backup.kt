@@ -80,6 +80,23 @@ class Backup(private val store: LearningStore) {
 
     private fun validate(s: Snapshot) {
         val p = s.profile
+        val imported = Packages.validate(p)
+        val activeBooks = mutableMapOf<String,Book>()
+        for (key in p.keys()) {
+            if (key.startsWith("voice:")) {
+                val language = key.substringAfter(':')
+                val voices = imported.values.first { it.getJSONObject("language").getString("id")==language }
+                    .getJSONObject("language").getJSONArray("voices")
+                require((0 until voices.length()).any { p.get(key)==voices.getString(it) })
+            }
+            if (key=="source" || key.startsWith("last:")) {
+                val source = p.get(key) as String
+                if (source.startsWith("pack_")) {
+                    val lang = imported.getValue(source).getJSONObject("language").getString("id")
+                    require(key=="source" || key=="last:$lang")
+                }
+            }
+        }
         require((p.get("name") as String).isNotBlank() && p.getString("mode") in Session.modes)
         for (m in Session.modes) require(p.getString(m) in Session.directions)
         if (p.has("speechRegion")) require(p.get("speechRegion") in listOf("es-ES","es-MX"))
@@ -131,7 +148,11 @@ class Backup(private val store: LearningStore) {
                         for (j in 0 until ids.length()) {
                             val id = ids.getString(j)
                             require(idPattern.matches(id) && seen.add(id))
-                            val q = store.lookup(id)
+                            // A fresh installation does not yet know the restored catalog.
+                            val key = id.substringBefore(':')
+                            val q = if (key.startsWith("pack_")) {
+                                activeBooks.getOrPut(key) { Book(key,imported.getValue(key),-1) }.lookup(id)
+                            } else store.lookup(id)
                             if (q != null) require(direction == "mixed" || q.direction == direction)
                             else require(!sameDictionary || j < results.length())
                         }
@@ -178,6 +199,9 @@ class Backup(private val store: LearningStore) {
             val removed = store.reconcile()
             db.setTransactionSuccessful()
             return removed
-        } finally { db.endTransaction() }
+        } finally {
+            db.endTransaction()
+            store.invalidateBooks()
+        }
     }
 }

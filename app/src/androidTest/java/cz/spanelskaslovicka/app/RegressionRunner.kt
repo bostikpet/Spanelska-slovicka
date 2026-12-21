@@ -35,17 +35,18 @@ class RegressionRunner : Instrumentation() {
         check(spokenSpanish("ver (veo) [nota]") == "ver")
         check(spokenSpanish("aplicar(se)") == "aplicarse")
         check(spokenSpanish("acabar de + inf.") == "acabar de")
+        for ((tags, phrase) in listOf(listOf("es-ES","es-MX") to "Buenos días", listOf("en-GB","en-US","en") to "Good morning")) {
         val completed = java.util.concurrent.CountDownLatch(1)
         val speaker = Pronunciation(targetContext,"com.reecedunn.espeak")
         var detail = "timeout"
         runOnMainSync {
-            speaker.available { installed ->
+            speaker.available(tags) { installed ->
                 val region = installed.firstOrNull()
                 if (region == null) {
-                    detail = "no installed Spanish voice"
+                    detail = "no installed voice $tags"
                     completed.countDown()
                 } else {
-                    speaker.play("Buenos días",SpeechSettings(region,true,false)) { success ->
+                    speaker.play(phrase,SpeechSettings(region,true,false)) { success ->
                         detail = if (success) "done" else "failed $region"
                         completed.countDown()
                     }
@@ -55,6 +56,7 @@ class RegressionRunner : Instrumentation() {
         completed.await(20,java.util.concurrent.TimeUnit.SECONDS)
         runOnMainSync { speaker.close() }
         check(detail == "done") { "Offline TTS $detail" }
+        }
     }
 
     private fun checks() {
@@ -183,6 +185,45 @@ class RegressionRunner : Instrumentation() {
         check(transfer.restore(transfer.read(backup.encode().inputStream()))==0)
         check(target.active()==saved && target.exportData().toString()==source.exportData().toString())
         check(target.profile().toString()==source.profile().toString())
+        val fixture = context.assets.open("english.zip").use { it.readBytes() }
+        check(source.books.titles.keys.map { source.books.language(it).id }.toSet()==setOf("es"))
+        val phrases = "tatoeba_phrases_es_cs"
+        val english = "pack_en_demo"
+        check(source.books[phrases]?.hasLessons==false)
+        check(source.books.credits(phrases).contains("CC BY 2.0 FR"))
+        val imported = Packages.importZip(source.profile(),fixture.inputStream())
+        source.saveProfile(imported)
+        for (invalid in listOf(fixture,fixture.copyOf(fixture.size-1),fixture.clone().apply { this[30]=47 })) {
+            check(runCatching { Packages.importZip(source.profile(),invalid.inputStream()) }.isFailure)
+        }
+        check(source.active()==saved && source.profile().toString()==imported.toString())
+        check(source.books.language(english).id=="en")
+        for (key in listOf(phrases,english)) {
+            source.saveProfile(source.profile().put("source",key))
+            for (method in Session.modes) for (dir in Session.directions) {
+                val quiz = checkNotNull(source.start(dir,method,day))
+                check(quiz.ids.size==20 && quiz.ids.all { it.startsWith("$key:") })
+                val qs = quiz.ids.map { checkNotNull(source.lookup(it)) }
+                check(if (dir=="mixed") qs.zipWithNext().all { it.first.direction!=it.second.direction }
+                    else qs.all { it.direction==dir })
+                for (q2 in qs) {
+                    check(q2.options.size==3 && q2.options.count { source.grade(q2,it)==Result.CORRECT }==1)
+                    check(q2.answers.all { source.grade(q2,it)==Result.CORRECT })
+                }
+                check(source.answer(quiz,Result.CORRECT,day))
+            }
+        }
+        val resume = source.active()
+        val progress = source.exportData().toString()
+        val upgrade = context.assets.open("english-v2.zip").use { Packages.importZip(source.profile(),it) }
+        source.saveProfile(upgrade.put("source","general").put("voice:en","en-US"))
+        check(source.active()==resume && source.exportData().toString()==progress)
+        check(source.books["pack_en_reader"]?.hasLessons==true)
+        check(listOf("EN → CZ","CZ → EN","Fráze a věty","Fiesta 1").all { it in source.statistics() })
+        check(transfer.restore(transfer.read(backup.encode().inputStream()))==0)
+        check(target.active()==resume && target.exportData().toString()==progress)
+        check(target.books.language(english).speechSettings(target.profile()).region=="en-US")
+        check(target.books["pack_en_reader"]!=null && target.lookup(resume!!.ids.last())!=null)
         source.close()
         target.close()
     }

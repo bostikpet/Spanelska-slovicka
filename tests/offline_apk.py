@@ -58,7 +58,7 @@ def install(apk):
         raise RuntimeError("APK installation failed")
 
 
-def snapshot(name, landmark="Slovníček"):
+def snapshot(name, landmark="PetFerda – Klábosník"):
     find(landmark)
     os.makedirs("screenshots", exist_ok=True)
     png = subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=20)
@@ -146,7 +146,7 @@ def main(apk):
     tap("Domů")
     tap("Nastavení a výsledky")
     tap("Obnovit zálohu")
-    filename = "spanelstina-zaloha.json"
+    filename = "klabosnik-zaloha.json"
     # Activate the document tile rather than its non-clickable caption.
     document = find(filename, item=True)
     print(f"::notice::Document tile {document.attrib}", flush=True)
@@ -236,7 +236,7 @@ def main(apk):
         if "Přehrát španělsky" not in adb("exec-out","cat","/data/local/tmp/test-screen.xml"):
             raise RuntimeError("No speaker after grading")
         tap("Domů")
-        find("Slovníček")
+        find("PetFerda – Klábosník")
     shell("settings", "put", "system", "font_scale", "1.3")
     shell("wm", "density", "520")
     shell("am", "force-stop", PACKAGE)

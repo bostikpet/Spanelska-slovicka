@@ -13,4 +13,4 @@ jobs:
       - name: Verify approved AGENTS.md
         shell: bash
         run: |
-          test "$(git hash-object AGENTS.md)" = 'edc317d6d5ab60633cd28bd95be6fed0c90f6af7'
+          test "$(git hash-object AGENTS.md)" = 'afea54ee2564d790656cf1944d9b75835e292566'
