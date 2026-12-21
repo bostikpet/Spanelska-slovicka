@@ -190,6 +190,13 @@ class RegressionRunner : Instrumentation() {
         val phrases = "tatoeba_phrases_es_cs"
         val english = "pack_en_demo"
         check(source.books[phrases]?.hasLessons==false)
+        for (dir in listOf("es-cs","cs-es")) {
+            val id = "$phrases:$dir:tatoeba-es-661625"
+            val example = checkNotNull(source.lookup(id))
+            check(example.options.size==3 && example.options.all { it.length<=11 && it.last() in ".!" })
+            check(example.options.count { source.grade(example,it)==Result.CORRECT }==1)
+            check(example.options.toSet()==source.lookup(id)!!.options.toSet())
+        }
         check(source.books.credits(phrases).contains("CC BY 2.0 FR"))
         val imported = Packages.importZip(source.profile(),fixture.inputStream())
         source.saveProfile(imported)

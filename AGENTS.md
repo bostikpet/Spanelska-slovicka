@@ -39,3 +39,8 @@ Platí pro celý repozitář. Před každou prací načti tento soubor, STATE.js
 - Pravidla výslovnosti platí pro cílový jazyk konkrétní otázky. Při jediném jazyce skryj výběr. Používej společný systém, stabilní ID a konfiguraci podle docs/PACKAGES.md. Udržuj všech šest kombinací v každém zdroji, oddělené výsledky a obnovu balíčků. Anglické příklady patří jen do testů.
 - Obecný slovník, Fiesta 1 a Fráze a věty jsou offline součástí APK. Tatoeba musí zachovat 2 616 originálních vazeb, doložené alternativy a úplné přiřazení autorů a licencí. Před změnou obsahu opakuj audit podle docs/TATOEBA.md. Nezveřejňuj neověřená data.
 - Při změnách ZIP importu testuj neúspěch bez změny dat, aktualizaci, přidání učebnice a obnovu na čisté instalaci. Při vydání testuj přechod přes poslední podepsanou verzi. Aktualizace otisků pravidel a vydávací značky pro 0.9.0 vychází z výslovného požadavku vlastníka.
+
+## Trvalý požadavek na výběr odpovědí
+- Ve všech jazycích, zdrojích a směrech používej společný offline výběr Distractors. Nikdy nedoplňuj volby náhodným textem z celé databáze. Zachovej překlady a původní ID, odděl náhodné pořadí tlačítek od deterministického výběru.
+- Vyluč doložené alternativy a synonyma i normalizované duplicity. Upřednostňuj podobnou délku, počet slov, typ a stavbu věty, dostupný slovní druh a související kontext. Při nedostatku možností zachovej pevné meze dle docs/SPEC.md a hledej další otázku.
+- Při změnách spusť tests/run_jvm.sh včetně skutečných dat v obou směrech a RegressionRunner s příkladem „Créeme.“. Změnu pravidel vyžádal vlastník, v obou kontrolách CI se mění pouze odpovídající otisk.

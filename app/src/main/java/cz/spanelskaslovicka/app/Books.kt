@@ -154,16 +154,15 @@ internal class Book(val key: String, data: JSONObject, private val extra: Int) {
         val correct = if (dir=="cs-es") w.text else w.cs.first()
         val accepted = linkedSetOf(correct)
         for (form in variants(prompt)) accepted.addAll(translations.getValue(dir to form))
-        val blocked = accepted.flatMapTo(mutableSetOf(),::variants)
-        val options = mutableListOf(correct)
-        for (option in pool.getValue(dir).shuffled()) {
-            val keys = variants(option)
-            if (keys.any { it in blocked }) continue
-            options.add(option)
-            blocked.addAll(keys)
-            if (options.size == 3) break
+        return Question(id,prompt,accepted.toList(),emptyList(),-1,dir)
+    }
+
+    fun index(into: Distractors, reverse: Boolean) {
+        for (w in words) for (translation in w.cs) {
+            val p = if (reverse) translation else w.text
+            val a = if (reverse) w.text else translation
+            into.add(key,p,a,lesson=if (hasLessons) w.lesson else null)
+            if (legacy) for (alias in forms(a)) into.link(p,alias)
         }
-        val (choices,index) = Session.choices(options,0)
-        return Question(id,prompt,accepted.toList(),choices,index,dir)
     }
 }
