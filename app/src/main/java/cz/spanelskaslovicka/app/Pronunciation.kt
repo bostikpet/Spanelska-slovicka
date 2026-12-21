@@ -14,6 +14,14 @@ internal data class SpeechSettings(val region: String, val slow: Boolean, val au
         p.optBoolean("speechSlow",false), p.optBoolean("speechAuto",false))
 }
 
+// Keep the original Spanish profile key so updates retain the selected voice.
+internal val Language.voiceKey get() = if (id == "es") "speechRegion" else "voice:$id"
+
+internal fun Language.speechSettings(profile: JSONObject) = SpeechSettings(
+    profile.optString(voiceKey).takeIf { it in voices } ?: voices.first(),
+    profile.optBoolean("speechSlow",false),profile.optBoolean("speechAuto",false)
+)
+
 internal fun spokenSpanish(raw: String): String = raw
     .replace("(se)", "se").replace("(pre)", "pre")
     .replace(Regex("""\([^)]*\)|\[[^]]*]|\s*\+\s*inf\.?|\b(?:m|f|adj|adv|intr|tr|pl|sing)\.(?=\s|$)"""), " ")
@@ -27,7 +35,9 @@ internal fun offlineVoice(voices: Collection<Voice>, region: String, engine: Str
             if (voice.name.contains("(Spain)",true) ||
                 (engine == "com.reecedunn.espeak" && voice.name == "es")) "ES" else ""
         }
-        locale.language == "es" && "es-$country" == region &&
+        val tag = if (locale.language == "es" && locale.country.isBlank() && country == "ES")
+            "es-ES" else locale.toLanguageTag()
+        tag.equals(region,ignoreCase = true) &&
             !voice.isNetworkConnectionRequired &&
             TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features.orEmpty() &&
             TextToSpeech.Engine.KEY_FEATURE_NETWORK_SYNTHESIS !in voice.features.orEmpty()
@@ -90,18 +100,19 @@ internal class Pronunciation(context: Context, private val engineName: String? =
         } catch (_: RuntimeException) { initialized(false) }
     }
 
-    fun available(result: (List<String>) -> Unit) {
+    fun available(tags: List<String> = listOf("es-ES","es-MX"), result: (List<String>) -> Unit) {
         stop()
         connect { tts ->
             val voices = runCatching { tts?.voices }.getOrNull().orEmpty()
-            result(listOf("es-ES","es-MX").filter { offlineVoice(voices,it,engineName ?: tts?.defaultEngine) != null })
+            result(tags.filter { offlineVoice(voices,it,engineName ?: tts?.defaultEngine) != null })
         }
     }
 
     fun play(text: String, settings: SpeechSettings, result: (Boolean) -> Unit) {
         stop()
         val id = sequence.toString()
-        val clean = spokenSpanish(text)
+        val clean = if (settings.region.substringBefore('-') == "es") spokenSpanish(text)
+            else text.replace(" / ", ", ").trim()
         completion = result
         connect { tts ->
             val started = runCatching {

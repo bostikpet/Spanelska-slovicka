@@ -1,5 +1,6 @@
-# Španělská slovíčka
+# PetFerda – Klábosník
 
+[Formát a příklady balíčků](docs/PACKAGES.md)
 [Tatoeba • Fráze a věty](docs/TATOEBA.md) · [Autoři a licence vět](app/src/main/assets/books/credits.txt)
 Offline aplikace pro Android 6.0 a vyšší. [Vydání](https://github.com/bostikpet/Spanelska-slovicka/releases) · [Změny](CHANGELOG.md) · [Specifikace](docs/SPEC.md) · [Podpis](docs/RELEASE.md)
 
