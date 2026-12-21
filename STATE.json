@@ -137,6 +137,32 @@
     "task": "FERS-1",
     "base": "31254e123dc8ee4d49e594f735fd28bceb006a1e",
     "history": "git log -- fers STATE.json",
-    "checks": "project-rules-guard"
+    "checks": "project-rules-guard",
+    "milestones": [
+      {
+        "commit": "fbb8200",
+        "result": "89 requirement records including 5 unresolved checks"
+      },
+      {
+        "commit": "bc4cb4c",
+        "result": "Blocked due to incorrect negative-test assertion. No approval."
+      },
+      {
+        "commit": "709083a",
+        "validation": 50910242476,
+        "scope": 50910241607,
+        "result": "First 13 checks passed. No APK built."
+      },
+      {
+        "commit": "7bf5225",
+        "result": "16 controls passed locally including stale input, skipped test and changed binaries. 13 regression links."
+      }
+    ],
+    "pending": [
+      "Ferda independent review for exact PR tree",
+      "Owner authorization of protected changes and review",
+      "Successful required gate before merge",
+      "First future release to exercise draft and public APK comparison"
+    ]
   }
 }
