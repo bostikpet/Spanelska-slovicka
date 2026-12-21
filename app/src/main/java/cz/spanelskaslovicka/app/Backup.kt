@@ -49,6 +49,7 @@ class Backup(private val store: LearningStore) {
             1 -> {
                 // Older exports had no preferences or reports. Keep any local ones.
                 val profile = store.profile().put("name", root.get("name") as String)
+                    .put("speechRegion","es-ES").put("speechSlow",false).put("speechAuto",false)
                 val data = root.getJSONObject("learning")
                 for (table in listOf("history","active")) {
                     val rows = data.getJSONArray(table)
@@ -81,6 +82,8 @@ class Backup(private val store: LearningStore) {
         val p = s.profile
         require((p.get("name") as String).isNotBlank() && p.getString("mode") in Session.modes)
         for (m in Session.modes) require(p.getString(m) in Session.directions)
+        if (p.has("speechRegion")) require(p.get("speechRegion") in listOf("es-ES","es-MX"))
+        for (key in listOf("speechSlow","speechAuto")) if (p.has(key)) require(p.get(key) is Boolean)
         if (p.has("theme")) require(p.getString("theme") in listOf("system","light","dark"))
         if (p.has("direction")) require(p.getString("direction") in Session.directions)
         if (p.has("source")) require(p.get("source") is String && p.getString("source").matches(Regex("[a-z0-9_]+")))

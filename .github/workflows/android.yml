@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check approved project rules and assign update version
         run: |
-          test "$(git hash-object AGENTS.md)" = '8777417615dca53dad2f4df3acc975fbcc2a78db'
+          test "$(git hash-object AGENTS.md)" = 'edc317d6d5ab60633cd28bd95be6fed0c90f6af7'
           echo "SPAN_VERSION_CODE=$((20 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           python3 tools/check_database.py
       - uses: actions/setup-java@v4
@@ -143,7 +143,7 @@ jobs:
     if: >-
       always() && !cancelled() && needs.build.result == 'success' &&
       ((github.event_name == 'pull_request' && github.base_ref == 'main') ||
-       (needs.sign.result == 'success' && contains(github.event.head_commit.message, '[release-v0.8.1]')))
+       (needs.sign.result == 'success' && contains(github.event.head_commit.message, '[release-v0.8.1-tts]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -162,12 +162,19 @@ jobs:
       - name: Verify the previous public APK before the upgrade test
         if: github.event_name == 'push'
         run: |
-          curl -fsSL --retry 2 https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.8.0/Spanelska-release.apk -o previous.apk
-          echo "b6e445df22032d9c081054d958edcd21ea289d47f61b3bc705f61f983fe62500  previous.apk" | sha256sum -c -
+          curl -fsSL --retry 2 https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.8.1/Spanelska-release.apk -o previous.apk
+          echo "40b17b474c161c8080fcbc1a83cb248326ff11fe29ac5acfa5ef6f8208d2376d  previous.apk" | sha256sum -c -
           for apk in previous.apk apk/Spanelska-release.apk; do
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" |
               grep -Fx "Signer #1 certificate SHA-256 digest: 6da88eaaeab04211c35c69ecbb5ce0c8e04fa241d5d13443acd0b2bdc4fe2be1"
           done
+      - name: Verify offline speech engine for disposable PR emulator only
+        if: github.event_name == 'pull_request'
+        run: |
+          curl -fsSL --retry 2 https://github.com/espeak-ng/espeak-ng/releases/download/1.52.0/espeak-1.52.0-signed.apk -o espeak.apk
+          echo "741b46abf84d843f9b0cce80136f60ffee9b9fe591601b9701aa2a9ff99c9ddf  espeak.apk" | sha256sum -c -
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs espeak.apk |
+            grep -Fx "Signer #1 certificate SHA-256 digest: a1f448294e32c782725cf74949e2888441e2e1eb130ab355ba3f89507a9296da"
       - name: Enable hardware acceleration on ephemeral runner
         run: sudo chown "$(id -un)" /dev/kvm
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
@@ -226,7 +233,7 @@ jobs:
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.repository == 'bostikpet/Spanelska-slovicka' &&
-      contains(github.event.head_commit.message, '[release-v0.8.1]')
+      contains(github.event.head_commit.message, '[release-v0.8.1-tts]')
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -235,7 +242,7 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: spanelska-signed-${{ github.run_number }}
-      - name: Verify the exact signed APK and publish v0.8.1
+      - name: Verify the exact signed APK and publish v0.8.1-tts
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -247,7 +254,7 @@ jobs:
           cmp certificate.txt verified.txt
           "$tools/aapt" dump badging Spanelska-release.apk > manifest.txt
           grep -F "package: name='cz.spanelskaslovicka.app'" manifest.txt | grep -F "versionName='0.8.1'"
-          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v0.8.1" --jq '[.[] | select(.ref=="refs/tags/v0.8.1")] | length')" = 0
-          gh release create v0.8.1 Spanelska-release.apk SHA256SUMS certificate.txt \
-            --target "$GITHUB_SHA" --title "Španělská slovíčka 0.8.1" \
-            --notes "Šest kombinací pro oba zdroje, střídání směrů, vzhled Azulejo a volba motivu. Stáhněte Spanelska-release.apk a nainstalujte přes podepsanou verzi 0.8.0 bez odinstalace. Doporučujeme předem exportovat zálohu."
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v0.8.1-tts" --jq '[.[] | select(.ref=="refs/tags/v0.8.1-tts")] | length')" = 0
+          gh release create v0.8.1-tts Spanelska-release.apk SHA256SUMS certificate.txt \
+            --target "$GITHUB_SHA" --title "Španělská slovíčka 0.8.1 – offline výslovnost" --latest \
+            --notes "Čtení španělštiny nainstalovaným offline hlasem Androidu, volba rychlosti a automatického přehrávání. Stáhněte Spanelska-release.apk a nainstalujte přes podepsanou verzi 0.8.1 bez odinstalace. Doporučujeme předem exportovat zálohu."

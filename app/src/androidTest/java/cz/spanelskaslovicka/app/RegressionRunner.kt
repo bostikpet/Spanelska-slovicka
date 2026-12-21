@@ -14,12 +14,47 @@ class RegressionRunner : Instrumentation() {
         val result = Bundle()
         try {
             checks()
+            speechChecks()
             result.putString("suite", "PASS_070")
             finish(-1, result)
         } catch (e: Throwable) {
             result.putString("failure", e.stackTraceToString().take(1800))
             finish(0, result)
         }
+    }
+
+    private fun speechChecks() {
+        val locale = java.util.Locale.forLanguageTag("es-ES")
+        fun voice(network: Boolean, flags: Set<String>) = android.speech.tts.Voice(
+            "test",locale,300,100,network,flags)
+        val local = voice(false,emptySet())
+        check(offlineVoice(listOf(local),"es-ES") == local)
+        check(offlineVoice(listOf(local),"es-MX") == null)
+        check(offlineVoice(listOf(voice(true,emptySet()),voice(false,setOf(android.speech.tts.TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))),"es-ES") == null)
+        check(offlineVoice(emptyList(),"es-ES") == null)
+        check(spokenSpanish("ver (veo) [nota]") == "ver")
+        check(spokenSpanish("aplicar(se)") == "aplicarse")
+        check(spokenSpanish("acabar de + inf.") == "acabar de")
+        val completed = java.util.concurrent.CountDownLatch(1)
+        val speaker = Pronunciation(targetContext,"com.reecedunn.espeak")
+        var detail = "timeout"
+        runOnMainSync {
+            speaker.available { installed ->
+                val region = installed.firstOrNull()
+                if (region == null) {
+                    detail = "no installed Spanish voice"
+                    completed.countDown()
+                } else {
+                    speaker.play("Buenos días",SpeechSettings(region,true,false)) { success ->
+                        detail = if (success) "done" else "failed $region"
+                        completed.countDown()
+                    }
+                }
+            }
+        }
+        completed.await(20,java.util.concurrent.TimeUnit.SECONDS)
+        runOnMainSync { speaker.close() }
+        check(detail == "done") { "Offline TTS $detail" }
     }
 
     private fun checks() {
@@ -137,6 +172,8 @@ class RegressionRunner : Instrumentation() {
         val reverse = checkNotNull(source.lookup("fiesta_1:es-cs:fiesta1-8bef5728526eb449"))
         check(reverse.prompt=="el bar" && source.grade(reverse,"výčep") == Result.CORRECT)
         check(listOf("ES → CZ","CZ → ES","výběr","psaní").all { it in source.statistics() })
+        check(SpeechSettings(target.profile()) == SpeechSettings("es-ES",false,false))
+        settings.put("speechRegion","es-MX").put("speechSlow",true).put("speechAuto",true)
         settings.put("theme","dark").put("direction","mixed")
         val saved = source.active()
         source.saveProfile(settings.put("lessons:fiesta_1",JSONArray()))

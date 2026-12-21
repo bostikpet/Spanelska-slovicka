@@ -13,6 +13,8 @@ import java.util.Locale
 import java.text.DateFormat
 
 class MainActivity : Activity() {
+    private val speech by lazy { Pronunciation(this) }
+    private val authors = "Autoři aplikace: Petr Boštík a Ferda"
     private val store by lazy { LearningStore(this) }
     private val backups by lazy { Backup(store) }
     private lateinit var panel: LinearLayout
@@ -37,12 +39,26 @@ class MainActivity : Activity() {
         home()
     }
 
+    private var showingSpeech = false
+    override fun onResume() {
+        super.onResume()
+        if (showingSpeech) speechSettings()
+    }
+
+    override fun onPause() {
+        speech.close()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        speech.close()
         store.close()
         super.onDestroy()
     }
 
     private fun screen(name: String? = null) {
+        speech.stop()
+        showingSpeech = false
         atHome = name != null
         currentFocus?.let { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(it.windowToken,0) }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -158,14 +174,91 @@ class MainActivity : Activity() {
             else start()
         }
         ui.actions(active != null, ::begin, ::dictionaryScreen, ::settingsScreen)
+        label(authors,13f,color("#465E7B","#B2C7E0"))
     }
     private fun dictionaryScreen() {
         screen(); label("Slovník",28f)
         val input=ui.input().apply { hint="Španělsky nebo česky"; setSingleLine(true) }; panel.addView(input)
-        val results=TextView(this).apply { textSize=17f }
-        button("Vyhledat") { results.text=store.lexicon.search(input.text.toString()).joinToString("\n\n").ifBlank { "Žádný výsledek" } }
-        button("Domů") { home() }; results.setTextColor(ink); panel.addView(results)
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val book = store.books.selected(store.profile())
+        button("Vyhledat") {
+            speech.stop()
+            results.removeAllViews()
+            val query = input.text.toString()
+            val matches = (book?.search(query).orEmpty() + store.lexicon.search(query)).distinct()
+            if (matches.isEmpty()) results.addView(TextView(this).apply {
+                text = "Žádný výsledek"
+                setTextColor(ink)
+            })
+            for (line in matches) results.addView(ui.spokenRow(line,17f,ink) {
+                play(line.substringBefore(" — "))
+            })
+        }
+        button("Domů") { home() }
+        panel.addView(results)
     }
+
+    private fun voiceHelp() {
+        AlertDialog.Builder(this).setTitle("Offline výslovnost")
+            .setMessage("V nastavení Androidu vyhledej Převod textu na řeč. U zvoleného modulu otevři ozubené kolečko a instalaci hlasových dat. Stáhni španělštinu pro Španělsko nebo Mexiko. Po návratu zkus hlas znovu.")
+            .setNegativeButton("Zavřít",null)
+            .setPositiveButton("Nastavení Androidu") { _,_ ->
+                val intent = android.content.Intent("com.android.settings.TTS_SETTINGS")
+                if (intent.resolveActivity(packageManager) != null)
+                    runCatching { startActivity(intent) }.onFailure { notice("Otevři nastavení Androidu ručně.") }
+                else startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
+            }.show()
+    }
+
+    private fun play(text: String, automatic: Boolean = false) {
+        speech.play(text,SpeechSettings(store.profile())) { success ->
+            if (!success && !isFinishing && !isDestroyed) {
+                if (automatic) notice("Hlas není dostupný. Zkontroluj nastavení výslovnosti.")
+                else voiceHelp()
+            }
+        }
+    }
+
+    private fun speechSettings() {
+        screen()
+        showingSpeech = true
+        label("Výslovnost",26f)
+        val p = store.profile()
+        val options = SpeechSettings(p)
+        val status = TextView(this).apply {
+            text = "Hledám offline hlasy…"
+            setTextColor(ink)
+            textSize = 16f
+        }
+        panel.addView(status)
+        val voices = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        panel.addView(voices)
+        val regions = listOf("es-ES" to "Španělsko (es-ES)", "es-MX" to "Mexiko (es-MX)")
+        speech.available { available ->
+            status.text = if (available.isEmpty()) "Žádný dostupný offline hlas."
+                else "Dostupné offline: " + available.joinToString()
+            val installed = regions.filter { it.first in available }
+            if (installed.isNotEmpty()) {
+                ui.select("Hlas",R.drawable.ceramic_speaker,false,installed,options.region,voices) {
+                    speech.stop()
+                    store.saveProfile(p.put("speechRegion",it))
+                }
+            }
+        }
+        ui.select("Rychlost",R.drawable.ceramic_speaker,false,
+            listOf("normal" to "Normální","slow" to "Pomalejší"),if (options.slow) "slow" else "normal") {
+            store.saveProfile(p.put("speechSlow",it=="slow"))
+        }
+        ui.select("Přehrát po vyhodnocení",R.drawable.ceramic_play,false,
+            listOf("off" to "Vypnuto","on" to "Zapnuto"),if (options.automatic) "on" else "off") {
+            store.saveProfile(p.put("speechAuto",it=="on"))
+        }
+        button("Vyzkoušet hlas",true) { play("¡Hola! Buenos días.") }
+        button("Jak nainstalovat hlas") { voiceHelp() }
+        button("Zpět do nastavení") { settingsScreen() }
+        button("Domů") { home() }
+    }
+
     private fun settingsScreen() {
         screen()
         label("Nastavení a výsledky",26f)
@@ -177,6 +270,7 @@ class MainActivity : Activity() {
             applyAppearance()
             settingsScreen()
         }
+        button("Výslovnost") { speechSettings() }
         button("Změnit jméno") { nameScreen() }
         button("Exportovat zálohu") { startActivityForResult(android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply { type="application/json"; addCategory(android.content.Intent.CATEGORY_OPENABLE); putExtra(android.content.Intent.EXTRA_TITLE,"spanelstina-zaloha.json") }, 41) }
         button("Obnovit zálohu") {
@@ -195,6 +289,10 @@ class MainActivity : Activity() {
         }
         button("Exportovat označené překlady") { startActivityForResult(android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply { type="application/json"; addCategory(android.content.Intent.CATEGORY_OPENABLE); putExtra(android.content.Intent.EXTRA_TITLE,"spanelstina-chyby.json") },43) }
         button("Domů") { home() }
+        label("O aplikaci",21f)
+        val info = packageManager.getPackageInfo(packageName,0)
+        label("Španělská slovíčka · ${info.versionName} (${info.versionCode})",15f)
+        label(authors,14f)
         label("Výsledky",24f)
         label(store.statistics(),16f)
     }
@@ -218,7 +316,8 @@ class MainActivity : Activity() {
         label(if (spanish) "Čeština → španělština" else "Španělština → čeština",16f)
         label("Otázka ${a.position+1} / ${a.ids.size}",15f)
         ui.meter(a.position+1,a.ids.size)
-        label(q.prompt,30f)
+        if (spanish) label(q.prompt,30f)
+        else panel.addView(ui.spokenRow(q.prompt,30f,ink) { play(q.prompt) })
         fun submit(result: Result, given: String? = null) {
             if (!store.answer(a,result,day())) return
             screen()
@@ -231,11 +330,15 @@ class MainActivity : Activity() {
                 Result.WRONG -> label("Nesprávně",26f,red)
                 Result.UNKNOWN -> label("Nevím · k opakování",26f,ochre)
             }
-            label(q.prompt,26f)
+            if (spanish) label(q.prompt,26f)
+            else panel.addView(ui.spokenRow(q.prompt,26f,ink) { play(q.prompt) })
             if (given != null && result != Result.CORRECT)
                 label("Tvoje odpověď: $given",18f,if (result == Result.WRONG) red else ochre)
             label("Správný překlad",16f,green)
-            label(q.answers.joinToString(" / "),23f,green)
+            val answers = q.answers.joinToString(" / ")
+            if (spanish) panel.addView(ui.spokenRow(answers,23f,green) { play(answers) })
+            else label(answers,23f,green)
+            if (SpeechSettings(store.profile()).automatic) play(if (spanish) answers else q.prompt,true)
             button(if (a.position+1 == a.ids.size) "Dokončit test" else "Další otázka",true) { questionScreen() }
             button("Domů") { home() }
             button("Nahlásit chybný překlad") { report(q) }

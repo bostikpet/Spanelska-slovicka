@@ -96,6 +96,14 @@ internal class Book(val key: String, data: JSONObject, private val extra: Int) {
             Candidate(id,progress[id],dir,prompt(it,dir))
         }
 
+    fun search(query: String): List<String> {
+        val term = Session.fold(query)
+        if (term.isBlank()) return emptyList()
+        return words.asSequence().filter { w ->
+            term in Session.fold(w.es) || w.cs.any { term in Session.fold(it) }
+        }.map { it.es + " — " + it.cs.joinToString(", ") }.distinct().take(100).toList()
+    }
+
     fun lesson(id: String) = rows[id]?.let { lessons[it.lesson] }
 
     fun lookup(id: String): Question? {
