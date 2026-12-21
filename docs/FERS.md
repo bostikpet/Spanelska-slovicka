@@ -22,7 +22,21 @@ Předaný soubor fers/Klabosnik_FERS_1.0_registr_K01-K14.json zachovává původ
 
 Stav status, rozhodnutí approval a nezávislé ověření independent_acceptance_verified mají samostatný význam. Odkazy na kód ani stav implemented nedokládají akceptaci. Všech 14 otevřených bodů zůstává v open_points. Etapa FERS-1 ověřuje převzetí registru. Případné další schválené změny zaznamenej s odkazem na původní ID a zachovej tento historický stav.
 
-Pro standardní etapu zkopíruj strukturu fers/tasks/FERS-1.json do nového souboru s jedinečným ID. Zapiš přesné body pod points, do registru přidej pro každý bod řádek se stejným ID, source rovným ID etapy, stavem required, akceptací a cestami k důkazům. Do fixes uveď ID každé opravované chyby a cestu k jejímu testu. Ve STATE.json nastav fers.task a fers.base, stejně jako v zadání nastav base na úplné SHA výchozí main. Ulož výsledky a další krok. Kontrola ověřuje pokrytí zapsaných bodů. Porovnání s původním slovním zadáním a posouzení věcné dostatečnosti důkazů náleží nezávislému auditu.
+## Stavy a opakované přiřazení K
+
+Příkaz `python3 -I tools/fers.py statuses` vypíše stavy K v pracovní kopii. Ve vývojové větvi jde o návrh. Za schválené považuj až výsledky z chráněné main po úspěšné bráně. Původní řádek requirements včetně status, approval, historie a údajů o nezávislém převzetí zůstává beze změny.
+
+Do points nové standardní etapy vlož existující ID s cílem práce a do existing stejné ID s cílovým stavem. Další řádek requirements pro něj nevytvářej. Lze použít i samotné existující K bez nových ID. Na konec statusHistory v registru připoj pro každý odkaz právě jeden záznam. Modelový příklad pro etapu MODEL s existing rovným `{"K05":"implemented"}`
+
+```json
+{"task":"MODEL","id":"K05","from":"missing","to":"implemented","evidence":{"tests/example.py":"<SHA-256 skutečného důkazu>"}}
+```
+
+Hodnota from musí navazovat na poslední stav. Pro ověření bez změny zopakuj stejný stav v to. Změny mezi missing, partial a implemented jsou povoleny pouze u původně approved. Odložení ani změna schválení touto cestou nejsou možné. Důkaz musí být neprázdný verzovaný soubor, u opravy zahrň také test z fixes. Historické otisky se vztahují ke stromům příslušných etap. Otisk sám nezaručuje věcnou správnost důkazu.
+
+Jde vždy o chráněnou změnu. Ferda musí v JSON auditu kromě checks pro všechna ID potvrdit i přesnou mapu existing ze zadání. Vlastník schvaluje celý strom a konkrétní audit podle S08. Stav implemented sám neznamená nezávislé převzetí ani uzavření otevřených bodů.
+
+Pro standardní etapu zkopíruj strukturu fers/tasks/FERS-1.json do nového souboru s jedinečným ID. Zapiš přesné body pod points, do registru přidej pro každý nový bod řádek se stejným ID, source rovným ID etapy, stavem required, akceptací a cestami k důkazům. Do fixes uveď ID každé opravované chyby a cestu k jejímu testu. Ve STATE.json nastav fers.task a fers.base, stejně jako v zadání nastav base na úplné SHA výchozí main. Ulož výsledky a další krok. Kontrola ověřuje pokrytí zapsaných bodů. Porovnání s původním slovním zadáním a posouzení věcné dostatečnosti důkazů náleží nezávislému auditu.
 
 Pro čistě procesní změnu použij controls, pro aplikaci application a k vydání release. Oba poslední typy přidávají android na konec checks. Při opravě nejdřív reprodukuj chybu, přidej automatický test do existující sady, ověř selhání před opravou a průchod po ní. Uchovej obě reference v popisu PR. Opakované kontroly obsahu spouští tools/check_database.py. Pro změnu dat Tatoeba navíc postupuj podle TATOEBA.md. Povinné testy neoznačuj za volitelné.
 

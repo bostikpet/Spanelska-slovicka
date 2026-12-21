@@ -164,6 +164,10 @@
       {
         "commit": "9de65da",
         "result": "19 checks passed. Original K register missing at this revision."
+      },
+      {
+        "commit": "ab15d00",
+        "result": "Ferda confirmed lossless K01–K14 transfer and 21 checks. No change of K status."
       }
     ],
     "pending": [

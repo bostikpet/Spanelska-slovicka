@@ -52,6 +52,44 @@ def inventory():
         result[f] = sha(p.read_bytes())
     return result
 
+def current_k(data, task, old=None):
+    """Replay the immutable baseline and append-only stage evidence."""
+    items={r["id"]:r for r in data["requirements"] if r["source"]==K_SOURCE}
+    current={key:r["status"] for key,r in items.items()}
+    history=data["statusHistory"]
+    prior=old["statusHistory"] if old else []
+    require(isinstance(history,list) and history[:len(prior)]==prior,"Přepsaná historie stavů")
+    targets=task.get("existing",{})
+    require(isinstance(targets,dict) and targets.keys()<=items.keys(),"Neznámý odkaz na K")
+    seen=set()
+    assigned={}
+    for i,event in enumerate(history):
+        require(set(event)=={"task","id","from","to","evidence"},"Neplatný záznam stavu")
+        stage,key=event["task"],event["id"]
+        require(key in current and (stage,key) not in seen and event["from"]==current[key],
+                "Duplicitní nebo nenavazující změna stavu")
+        seen.add((stage,key))
+        if (old is not None or task["id"]=="FERS-1") and i>=len(prior):
+            require(stage==task["id"],"Změna mimo aktuální etapu")
+        if stage==task["id"]:
+            require(event["to"]==targets.get(key) and key in targets,"Neschválený cíl etapy")
+            assigned[key]=event["evidence"]
+        if event["to"]!=current[key]:
+            require(items[key]["approval"]=="approved" and event["to"] in ("missing","partial","implemented"),
+                    "Nepovolená změna stavu K")
+        proof=event["evidence"]
+        require(isinstance(proof,dict) and proof,"Chybí důkaz změny")
+        if stage==task["id"]:
+            for path,digest in proof.items():
+                p=ROOT/path
+                require(p.is_file() and not p.is_symlink() and p.resolve().is_relative_to(ROOT)
+                        and p.resolve().relative_to(ROOT).as_posix()==path and p.stat().st_size
+                        and git("-c","core.quotePath=false","ls-files","--",":(literal)"+path)==path
+                        and sha(p.read_bytes())==digest,"Neplatný důkaz změny "+key)
+        current[key]=event["to"]
+    require(assigned.keys()==targets.keys(),"Chybí evidence přiřazeného K")
+    return current,assigned
+
 def validate(data, task, state, old=None):
     original_register(data)
     rows = data["requirements"]
@@ -71,6 +109,8 @@ def validate(data, task, state, old=None):
     require(task["id"]==state["fers"]["task"] and task["base"]==state["fers"]["base"],"Nesouhlasí etapa")
     require(task["kind"] in ("controls","application","release"),"Typ etapy")
     required = {r["id"] for r in rows if r["source"]==task["id"]}
+    current,assigned=current_k(data,task,old)
+    required.update(assigned)
     require(required and required==set(task["points"]),"Nesoulad zadání a registru")
     if task["id"]=="FERS-1":
         require(required==mandatory,"Neúplné FERS-1")
@@ -79,7 +119,7 @@ def validate(data, task, state, old=None):
         key = row["id"]
         require(re.fullmatch(r"[A-Z][A-Z0-9-]*",key) and row["acceptance"].strip(),"Chybí kritérium "+key)
         require(row["source"]==K_SOURCE or row["status"] in ("required","standing","open","historical"),"Neznámý stav "+key)
-        if key in required or key in mandatory:
+        if (key in required and key not in assigned) or key in mandatory:
             require(row["status"]=="required","Odložený požadavek "+key)
         if key in required:
             require(task["points"][key].strip(),"Chybí bod "+key)
@@ -91,8 +131,10 @@ def validate(data, task, state, old=None):
     for name in state["not_verified"]:
         require(any(r["status"]=="open" and r["acceptance"]==name for r in rows),"Chybí otevřená položka")
     for key, test in task["fixes"].items():
-        require(key in required and test in by_id[key]["evidence"] and
+        require(key in required and test in assigned.get(key,by_id[key]["evidence"]) and
                 test.startswith(("tests/","app/src/androidTest/","app/src/test/")),"Chybí regrese "+key)
+
+    return current
 
 def scope(files):
     return "controls" if files and all(f in ("AGENTS.md","STATE.json","README.md","CHANGELOG.md",
@@ -211,7 +253,9 @@ def audit(report, tree, points):
 
 def approval(task,tree,pr,comment):
     require(comment["issue_url"]==f"https://api.github.com/repos/{REPO}/issues/{pr}","Jiná PR")
-    audit(parse(comment["body"]),tree,task["points"])
+    report=parse(comment["body"])
+    audit(report,tree,task["points"])
+    require(report.get("existing",{})==task.get("existing",{}),"Audit nepotvrdil cílové stavy K")
     return f"{tree}:{pr}:{comment['id']}:"+sha(comment["body"].encode())
 
 def scope_proof(jobs, annotations, pr, base, tree):
@@ -293,6 +337,12 @@ def main():
     cmd=sys.argv[1]
     if cmd=="inventory":
         print(json.dumps(inventory(),indent=2,sort_keys=True))
+        return
+    if cmd=="statuses":
+        data=read("fers/registry.json")
+        state=read("STATE.json")
+        task=read("fers/tasks/"+state["fers"]["task"]+".json")
+        print(json.dumps(validate(data,task,state),sort_keys=True,indent=2))
         return
     require(cmd in ("check","verify","gate","proposal","route"),"Neznámý příkaz")
     task,state=stage()

@@ -14,6 +14,57 @@ def enforce(result, expected):
                  "Neúplná nebo neúspěšná regrese")
 
 class GateTests(unittest.TestCase):
+    def k_stage(self,key="K05"):
+        import copy
+        self.data["statusHistory"]=[]
+        old=copy.deepcopy(self.data)
+        self.state["fers"]["task"]="MODEL"
+        current={r["id"]:r["status"] for r in old["requirements"]}
+        self.task=dict(id="MODEL",base=self.state["fers"]["base"],kind="controls",
+                       checks=fers.CHECKS,points={key:"Modelové ověření"},existing={key:"implemented"},fixes={})
+        path="tests/test_fers.py"
+        self.data["statusHistory"].append({"task":"MODEL","id":key,"from":current[key],
+            "to":"implemented","evidence":{path:fers.sha((fers.ROOT/path).read_bytes())}})
+        return old
+
+    def test_k_approved_transition(self):
+        old=self.k_stage()
+        current=fers.validate(self.data,self.task,self.state,old)
+        self.assertEqual(current["K05"],"implemented")
+        self.assertEqual(old["requirements"],self.data["requirements"])
+        tree="a"*40
+        report=dict(tree=tree,auditor="Ferda",decision="PASS",findings=[],
+                    checks={"K05":"fixture tests/test_fers.py"},existing={"K05":"implemented"})
+        comment=dict(id=7,issue_url=f"https://api.github.com/repos/{fers.REPO}/issues/42",
+                     body=fers.json.dumps(report))
+        pin=fers.approval(self.task,tree,42,comment)
+        change={"base":{"sha":self.task["base"],"ref":"main"},"head":{"sha":"head"}}
+        with patch.dict(fers.os.environ,{"FERS_PR":"42","FERS_APPROVAL":pin},clear=True), \
+             patch.object(fers,"api",side_effect=[change,{"tree":{"sha":tree}},comment]), \
+             patch.object(fers,"android") as ci:
+            fers.review(self.task,tree)
+            ci.assert_called_once()
+        with patch.dict(fers.os.environ,{},clear=True):
+            self.assertRaisesRegex(ValueError,"FERS_APPROVAL",fers.review,self.task,tree)
+        report["existing"]["K05"]="partial"
+        comment["body"]=fers.json.dumps(report)
+        self.assertRaisesRegex(ValueError,"Audit",fers.approval,self.task,tree,42,comment)
+
+    def test_k_unapproved_transition(self):
+        old=self.k_stage("K04")
+        self.assertRaisesRegex(ValueError,"Nepovolená",fers.validate,self.data,self.task,self.state,old)
+
+    def test_k_missing_proof_and_rewrite(self):
+        import copy
+        old=self.k_stage()
+        snapshot=copy.deepcopy(self.data)
+        event=self.data["statusHistory"][-1]
+        event["evidence"]={"tests/test_fers.py":"invalid"}
+        self.assertRaisesRegex(ValueError,"důkaz",fers.validate,self.data,self.task,self.state,old)
+        self.assertRaisesRegex(ValueError,"historie stavů",fers.validate,self.data,self.task,self.state,snapshot)
+        self.data["statusHistory"].pop()
+        self.assertRaisesRegex(ValueError,"evidence",fers.validate,self.data,self.task,self.state,old)
+
     def test_register_missing_or_changed(self):
         self.assertRaises(ValueError,fers.original_register,{"requirements":[]})
         self.assertRaises(ValueError,fers.original_register,{"requirements":[{"id":"K9999"}],
@@ -169,5 +220,5 @@ class GateTests(unittest.TestCase):
 if __name__=="__main__":
     suite=unittest.defaultTestLoader.loadTestsFromTestCase(GateTests)
     count=suite.countTestCases()
-    fers.require(count>=21,"Chybí povinné regrese")
+    fers.require(count>=24,"Chybí povinné regrese")
     enforce(unittest.TextTestRunner(verbosity=2).run(suite),count)
