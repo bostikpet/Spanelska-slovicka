@@ -50,7 +50,7 @@ class GateTests(unittest.TestCase):
         manifest=fers.read(fers.LOCK)
         manifest["AGENTS.md"]="tampered"
         with patch.object(fers,"inventory",return_value=manifest):
-            self.assertRaisesRegex(ValueError,fers.stage,"chráněných")
+            self.assertRaisesRegex(ValueError,"chráněných",fers.stage)
 
     def test_test_results(self):
         for status in ("failure","skipped","cancelled","neutral",None):
