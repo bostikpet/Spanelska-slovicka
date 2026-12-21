@@ -53,6 +53,7 @@ def inventory():
     return result
 
 def validate(data, task, state, old=None):
+    original_register(data)
     rows = data["requirements"]
     by_id = {r["id"]:r for r in rows}
     require(data["standard"]=="FERS 1.0" and len(rows)==len(by_id),"Registr nebo duplicitní ID")
@@ -77,7 +78,7 @@ def validate(data, task, state, old=None):
     for row in rows:
         key = row["id"]
         require(re.fullmatch(r"[A-Z][A-Z0-9-]*",key) and row["acceptance"].strip(),"Chybí kritérium "+key)
-        require(row["status"] in ("required","standing","open","historical"),"Neznámý stav "+key)
+        require(row["source"]==K_SOURCE or row["status"] in ("required","standing","open","historical"),"Neznámý stav "+key)
         if key in required or key in mandatory:
             require(row["status"]=="required","Odložený požadavek "+key)
         if key in required:
@@ -239,11 +240,29 @@ def android(head,base,pr,tree,kind):
         time.sleep(20)
     raise ValueError("Chybí Android CI")
 
-def original_register(data):
-    rows=[r for r in data["requirements"] if re.fullmatch(r"K[0-9]+",r["id"])]
+K_SOURCE="fers/Klabosnik_FERS_1.0_registr_K01-K14.json"
+K_SHA="41668f9bf4aaf58124250e1ad3125dfbbf9dde2d57c5899ea27109167ce9f9e0"
+
+def imported_k():
+    raw=(ROOT/K_SOURCE).read_bytes()
+    require(sha(raw)==K_SHA,"Změna předaného registru K")
+    metadata=parse(raw.decode("utf-8"))
+    rows=metadata.pop("requirements")
+    require([r["id"] for r in rows]==[f"K{i:02}" for i in range(1,15)],"Chybí K01–K14")
+    for row in rows:
+        row["source"]=K_SOURCE
+        row["acceptance"]="\n".join(row["acceptance_criteria"])
+        row["references"]=row.pop("evidence")
+        row["evidence"]=[ref["path"] for ref in row["references"]]
     digest=sha(json.dumps(rows,sort_keys=True,ensure_ascii=False).encode())
-    require(rows and data.get("originalK") and data["originalK"]["source"].strip()
-            and data["originalK"]["sha256"]==digest,"Chybí ověřený původní registr K nebo nesouhlasí jeho obsah")
+    return rows,dict(source=K_SOURCE,source_sha256=K_SHA,sha256=digest,metadata=metadata)
+
+def original_register(data):
+    expected, origin=imported_k()
+    rows=[r for r in data["requirements"] if re.fullmatch(r"K[0-9]+",r["id"]) or r.get("source")==K_SOURCE]
+    require(data.get("originalK")==origin and rows==expected
+            and sha(json.dumps(rows,sort_keys=True,ensure_ascii=False).encode())==origin["sha256"],
+            "Nesoulad s původním registrem K01–K14")
 
 def review(task,tree):
     pr=os.getenv("FERS_PR")

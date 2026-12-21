@@ -160,15 +160,25 @@
       {
         "commit": "54a2c44",
         "result": "16 tests confirmed by Ferda. Findings on K register and S08 remain subject to review."
+      },
+      {
+        "commit": "9de65da",
+        "result": "19 checks passed. Original K register missing at this revision."
       }
     ],
     "pending": [
-      "Original K register and approved states missing. Final gate blocked.",
       "Ferda independent review for exact PR tree",
       "Owner authorization of protected changes and review",
       "Successful required gate before merge",
       "First future release to exercise draft and public APK comparison"
     ],
-    "productionVerification": "Unverified until first real release under FERS. v0.9.2 predates FERS."
+    "productionVerification": "Unverified until first real release under FERS. v0.9.2 predates FERS.",
+    "registerImport": {
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "source_sha256": "41668f9bf4aaf58124250e1ad3125dfbbf9dde2d57c5899ea27109167ce9f9e0",
+      "scope": "K01–K14 evidence only, no implementation or acceptance",
+      "openPoints": 14,
+      "openAuditChecks": 8
+    }
   }
 }

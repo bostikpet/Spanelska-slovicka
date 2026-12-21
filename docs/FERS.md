@@ -18,7 +18,9 @@ U rutiny neměň chráněné STATE.json ani registr. Historii těchto úloh ucho
 
 ## Původní registr Klábosníku
 
-Schválené znění a stavy K zatím chybějí. Nepřiřazuj K podle pořadí SPEC ani RULE. Dokud vlastník nedoloží zdroj, zůstává originalK v registru prázdné a gate blokuje dokončení. Po převzetí porovnej všechny položky s originálem včetně stavů, případně rozšiř validátor pro původní názvy stavů. Do originalK ulož source s referencí na originál a sha256 řádků K v pořadí registru podle original_register v tools/fers.py. Otisk hlídá změny, úplnost proti originálu kontroluje Ferda a vlastník.
+Předaný soubor fers/Klabosnik_FERS_1.0_registr_K01-K14.json zachovává původní bajty a údaje auditu 0.9.2. Funkce imported_k převádí všech 14 řádků do fers/registry.json. originalK.metadata obsahuje všechna ostatní pole včetně návrhů, omezení a osmi otevřených kontrol. Původní evidence je v references, její cesty v evidence. Pole acceptance spojuje nezměněná acceptance_criteria po řádcích. Každá kontrola porovnává otisk zdroje, metadata i celé řádky.
+
+Stav status, rozhodnutí approval a nezávislé ověření independent_acceptance_verified mají samostatný význam. Odkazy na kód ani stav implemented nedokládají akceptaci. Všech 14 otevřených bodů zůstává v open_points. Etapa FERS-1 ověřuje převzetí registru. Případné další schválené změny zaznamenej s odkazem na původní ID a zachovej tento historický stav.
 
 Pro standardní etapu zkopíruj strukturu fers/tasks/FERS-1.json do nového souboru s jedinečným ID. Zapiš přesné body pod points, do registru přidej pro každý bod řádek se stejným ID, source rovným ID etapy, stavem required, akceptací a cestami k důkazům. Do fixes uveď ID každé opravované chyby a cestu k jejímu testu. Ve STATE.json nastav fers.task a fers.base, stejně jako v zadání nastav base na úplné SHA výchozí main. Ulož výsledky a další krok. Kontrola ověřuje pokrytí zapsaných bodů. Porovnání s původním slovním zadáním a posouzení věcné dostatečnosti důkazů náleží nezávislému auditu.
 

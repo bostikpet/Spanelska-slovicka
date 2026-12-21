@@ -19,6 +19,20 @@ class GateTests(unittest.TestCase):
         self.assertRaises(ValueError,fers.original_register,{"requirements":[{"id":"K9999"}],
                           "originalK":{"source":"fixture","sha256":"wrong"}})
 
+    def test_k_loss_or_reclassification(self):
+        for field in ("status","approval","history","open_points","references",
+                      "independent_acceptance_verified","acceptance_criteria","wording"):
+            with self.subTest(field=field):
+                data=fers.read("fers/registry.json")
+                next(r for r in data["requirements"] if r["id"]=="K04").pop(field)
+                self.assertRaises(ValueError,fers.original_register,data)
+        self.data["originalK"]["metadata"]["audit_open_checks"].pop()
+        self.assertRaises(ValueError,self.validate)
+
+    def test_k_omission(self):
+        self.data["requirements"]=[r for r in self.data["requirements"] if r["id"]!="K11"]
+        self.assertRaises(ValueError,self.validate)
+
     def test_routine_scope(self):
         record="routine/R-42.json"
         def run(f="README.md",**flags):
@@ -155,5 +169,5 @@ class GateTests(unittest.TestCase):
 if __name__=="__main__":
     suite=unittest.defaultTestLoader.loadTestsFromTestCase(GateTests)
     count=suite.countTestCases()
-    fers.require(count>=19,"Chybí povinné regrese")
+    fers.require(count>=21,"Chybí povinné regrese")
     enforce(unittest.TextTestRunner(verbosity=2).run(suite),count)

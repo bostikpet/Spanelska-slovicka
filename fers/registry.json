@@ -889,7 +889,689 @@
         "STATE.json",
         "docs/SPEC.md"
       ]
+    },
+    {
+      "id": "K01",
+      "title": "Jedinečnost otázek",
+      "approval": "approved",
+      "status": "implemented",
+      "wording": "V jednom testu se nesmí opakovat stejné slovíčko, fráze ani překladová dvojice včetně opačného směru; nestačí kontrola ID.",
+      "acceptance_criteria": [
+        "20 jedinečných otázek při dostatku položek; jinak kratší test",
+        "Normalizovat zadání, překlady, alternativy a interpunkci",
+        "Všechny zdroje, jazyky a režimy",
+        "Regresní testy nad skutečnými daty"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Uživatel zaznamenal dvě opakující se slovíčka; oprava zahrnuta do 0.9.2. AdaptiveTest obsahuje 50 syntetických opakování; 1000 testů bylo navrženo, nikoli doloženo."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Nezávislé testy skutečných dat, normalizačních variant a APK."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "20 jedinečných otázek při dostatku položek; jinak kratší test\nNormalizovat zadání, překlady, alternativy a interpunkci\nVšechny zdroje, jazyky a režimy\nRegresní testy nad skutečnými daty",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt"
+      ]
+    },
+    {
+      "id": "K02",
+      "title": "Věrohodné nesprávné odpovědi",
+      "approval": "approved",
+      "status": "implemented",
+      "wording": "Nesprávné možnosti mají být věrohodné a podobné správné odpovědi, nikoli snadno rozpoznatelné délkou nebo formou.",
+      "acceptance_criteria": [
+        "Tři možnosti, právě jedna správná",
+        "Podobná délka, počet slov, typ a struktura",
+        "Vyloučit známé správné alternativy, synonyma a duplicity",
+        "Náhodné pořadí tlačítek",
+        "Bez vhodné trojice ponechat položku pro psaní",
+        "Neměnit překladová data"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Nevhodné možnosti v praktických testech; úpravy 0.9.1 a 0.9.2."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Praktická kvalita, neznámá synonyma a podíl vyřazených položek."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Tři možnosti, právě jedna správná\nPodobná délka, počet slov, typ a struktura\nVyloučit známé správné alternativy, synonyma a duplicity\nNáhodné pořadí tlačítek\nBez vhodné trojice ponechat položku pro psaní\nNeměnit překladová data",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Distractors.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Distractors.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/Distractors.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt"
+      ]
+    },
+    {
+      "id": "K03",
+      "title": "Gramatická podobnost",
+      "approval": "approved",
+      "status": "partial",
+      "wording": "Zohledňovat slovní druh, osobu, čas, zápor a typ věty při výběru nesprávných odpovědí.",
+      "acceptance_criteria": [
+        "Upřednostnit shodnou gramatiku při dostupnosti spolehlivých údajů",
+        "Rozlišovat otázky, rozkazy a oznámení",
+        "Zachovat jedinou správnou možnost a offline provoz",
+        "Nepředstírat gramatické údaje pro další jazyky"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Příklad Nunca fumó. s nesouvisejícími možnostmi; 0.9.2 přidala heuristiky pro CS/ES/EN."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Omezené seznamy tvarů, časování bez zájmen a zápor předponou; praktické testy."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Upřednostnit shodnou gramatiku při dostupnosti spolehlivých údajů\nRozlišovat otázky, rozkazy a oznámení\nZachovat jedinou správnou možnost a offline provoz\nNepředstírat gramatické údaje pro další jazyky",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Distractors.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Distractors.kt",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/Distractors.kt"
+      ]
+    },
+    {
+      "id": "K04",
+      "title": "Filtrování vulgarit",
+      "approval": "proposal_not_approved",
+      "status": "deferred",
+      "wording": "Zachovat původní obsah Tatoeba; filtr vulgarit nebyl samostatně schválen.",
+      "acceptance_criteria": [
+        "Neměnit ani svévolně neodstraňovat původní dvojice",
+        "Filtr nezavádět bez souhlasu"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Uživatel: „Nic bych už v tom neupravoval.“ Po vulgární možnosti navržen filtr pouze při výuce."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Rozhodnutí o případném filtru bez změny databáze."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Neměnit ani svévolně neodstraňovat původní dvojice\nFiltr nezavádět bez souhlasu",
+      "references": [
+        {
+          "path": "AGENTS.md",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/AGENTS.md",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "AGENTS.md"
+      ]
+    },
+    {
+      "id": "K05",
+      "title": "Viditelné číslo verze",
+      "approval": "approved",
+      "status": "missing",
+      "wording": "Na všech obrazovkách malé nenápadné číslo aktuální verze vpravo dole.",
+      "acceptance_criteria": [
+        "Automaticky z metadat instalovaného APK, nikoli natvrdo",
+        "Všechny obrazovky, světlý i tmavý režim",
+        "Nepřekrývá ovládání",
+        "Trvalé pravidlo AGENTS.md a kontrola obrazovek"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Opomenuto v hlavním promptu 0.9.2; připraven doplněk, odeslání nepotvrzeno. Verze existuje pouze v části O aplikaci podle auditu."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Implementace a akceptační kontrola."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Automaticky z metadat instalovaného APK, nikoli natvrdo\nVšechny obrazovky, světlý i tmavý režim\nNepřekrývá ovládání\nTrvalé pravidlo AGENTS.md a kontrola obrazovek",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "AGENTS.md",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/AGENTS.md",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+        "AGENTS.md"
+      ]
+    },
+    {
+      "id": "K06",
+      "title": "Export specifikace balíčků",
+      "approval": "approved",
+      "status": "missing",
+      "wording": "Export aktuální technické specifikace importního formátu z aplikace pro tvorbu balíčků bez Codexu.",
+      "acceptance_criteria": [
+        "Verze formátu, struktura ZIP a povinné soubory",
+        "Pole, ID, překlady, alternativy, lekce, licence",
+        "Validace, aktualizace a omezení",
+        "Export z aplikace synchronizovaný s importérem"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Dokumentace existuje, export opomenut v promptu 0.9.2."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Export a ověření shody s importérem."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Verze formátu, struktura ZIP a povinné soubory\nPole, ID, překlady, alternativy, lekce, licence\nValidace, aktualizace a omezení\nExport z aplikace synchronizovaný s importérem",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Packages.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Packages.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "docs/PACKAGES.md",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/docs/PACKAGES.md",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/Packages.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+        "docs/PACKAGES.md"
+      ]
+    },
+    {
+      "id": "K07",
+      "title": "Vzory balíčků a AI prompt",
+      "approval": "approved",
+      "status": "missing",
+      "wording": "Poskytnout funkční vzory jazykových balíčků a instrukce pro AI k tvorbě kompatibilních balíčků.",
+      "acceptance_criteria": [
+        "Vzory slovníku, frází a učebnice s lekcemi",
+        "ID, metadata a licence",
+        "Kopírovatelný AI prompt",
+        "Shoda s K06 a skutečný import každého vzoru"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Opomenuto v promptu 0.9.2; JSON Schema bylo technickým návrhem, nikoli samostatně schváleným formátem."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Export, úplnost a test importu vzorů."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Vzory slovníku, frází a učebnice s lekcemi\nID, metadata a licence\nKopírovatelný AI prompt\nShoda s K06 a skutečný import každého vzoru",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Packages.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Packages.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "docs/PACKAGES.md",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/docs/PACKAGES.md",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/Packages.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+        "docs/PACKAGES.md"
+      ]
+    },
+    {
+      "id": "K08",
+      "title": "Správa nahlášených chyb",
+      "approval": "approved",
+      "status": "partial",
+      "wording": "Přejmenovat funkci na „Exportovat nahlášené chyby“ a doplnit správu hlášení.",
+      "acceptance_criteria": [
+        "Počet, náhled a možnost odvolání hlášení",
+        "Export zdroje, jazyka, směru, zadání, správných překladů, všech možností, poznámky a skutečné verze",
+        "Zachovat existující hlášení a export"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Uživatel výslovně opravil název; opomenuto v 0.9.2. Existuje původní export času, ID, zadání, odpovědí a poznámky."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Přejmenování a doplnění všech chybějících funkcí a polí."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Počet, náhled a možnost odvolání hlášení\nExport zdroje, jazyka, směru, zadání, správných překladů, všech možností, poznámky a skutečné verze\nZachovat existující hlášení a export",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt"
+      ]
+    },
+    {
+      "id": "K09",
+      "title": "Automatická adaptivní obtížnost",
+      "approval": "approved",
+      "status": "partial",
+      "wording": "Automatická obtížnost s pěti interními úrovněmi bez ručního nastavování.",
+      "acceptance_criteria": [
+        "Pět úrovní, pokud uživatel neschválí odchylku",
+        "Automatické zvýšení i snížení podle dlouhodobých výsledků",
+        "Gramatika a slovní zásoba, nikoli primárně délka",
+        "Oddělené režimy, zdroje a směry",
+        "Offline, zachovat intervaly, bez nových ovladačů"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "0.9.1 převážně délka; prompt 0.9.2 opomenul pět úrovní. Kód používá cílové hodnoty 0–18. Návrh ponechat je nebyl výslovně schválen."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Rozhodnutí o odchylce, dlouhodobá simulace, jazykové údaje a posloupnost lekcí."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Pět úrovní, pokud uživatel neschválí odchylku\nAutomatické zvýšení i snížení podle dlouhodobých výsledků\nGramatika a slovní zásoba, nikoli primárně délka\nOddělené režimy, zdroje a směry\nOffline, zachovat intervaly, bez nových ovladačů",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt"
+      ]
+    },
+    {
+      "id": "K10",
+      "title": "Kompatibilita záloh",
+      "approval": "approved",
+      "status": "implemented",
+      "wording": "Staré vývojové výsledky není nutné zachovat za každou cenu; budoucí uživatelská data a kompatibilitu záloh zachovat.",
+      "acceptance_criteria": [
+        "Bez svévolného mazání při aktualizaci",
+        "Stejný identifikátor a podpis",
+        "Záloha profilu, nastavení, výsledků a importovaných balíčků",
+        "Validace a bezpečná obnova",
+        "Podporované starší zálohy nezneplatňovat",
+        "Test aktualizace přes předchozí podepsané APK"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Povolení nezachovat staré testovací výsledky není povolením mazat budoucí data. Kód podporuje v1/v2 a migraci given."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Čistá obnova, aktualizace APK a certifikát nezávisle neověřeny."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Bez svévolného mazání při aktualizaci\nStejný identifikátor a podpis\nZáloha profilu, nastavení, výsledků a importovaných balíčků\nValidace a bezpečná obnova\nPodporované starší zálohy nezneplatňovat\nTest aktualizace přes předchozí podepsané APK",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Backup.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Backup.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "AGENTS.md",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/AGENTS.md",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/Backup.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+        "AGENTS.md"
+      ]
+    },
+    {
+      "id": "K11",
+      "title": "Grafické statistiky",
+      "approval": "approved_deferral",
+      "status": "deferred",
+      "wording": "Zachovat textové statistiky, grafické přepracování nyní nerealizovat.",
+      "acceptance_criteria": [
+        "Bez nových grafů a analytických obrazovek",
+        "Zachovat ukládání výsledků a členění podle zdroje, směru, režimu a typu procvičování"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Uživatel: „Já bych se asi zatím na ty statistiky vyprdnul. Zatím bude stačit ten text“. Dříve diskutován donut, ukazatele zdrojů, rozbalení a posledních deset testů."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Žádný povinný nový implementační úkol."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Bez nových grafů a analytických obrazovek\nZachovat ukládání výsledků a členění podle zdroje, směru, režimu a typu procvičování",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt"
+      ]
+    },
+    {
+      "id": "K12",
+      "title": "Inteligentní práce s chybami",
+      "approval": "included_in_prompt_approval_not_explicit",
+      "status": "implemented",
+      "wording": "Ukládat konkrétní chybnou odpověď, rozpoznávat opakované záměny a využívat je při procvičování.",
+      "acceptance_criteria": [
+        "Ukládat chybnou volbu i psaný vstup",
+        "Rozlišit nevím, chybu a částečnou odpověď",
+        "Priorita opakovaných záměn a přípustné distraktory",
+        "Oddělené režimy a historie v záloze",
+        "Nevkládat neověřené překlady z uživatelského vstupu"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Návrh asistenta zahrnut do 0.9.2; samostatný souhlas se všemi detaily nedoložen. confusion hledá dvě stejné chyby v posledních šesti pokusech od poslední správné odpovědi."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Praktický přínos, odlišení překlepů, záměny mezi různými ID a potvrzení koncepce."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Ukládat chybnou volbu i psaný vstup\nRozlišit nevím, chybu a částečnou odpověď\nPriorita opakovaných záměn a přípustné distraktory\nOddělené režimy a historie v záloze\nNevkládat neověřené překlady z uživatelského vstupu",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Distractors.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Distractors.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Backup.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Backup.kt",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/Distractors.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/Backup.kt"
+      ]
+    },
+    {
+      "id": "K13",
+      "title": "Propojení znalostí mezi zdroji",
+      "approval": "proposal_not_approved",
+      "status": "investigation_only",
+      "wording": "Prověřit využití znalostí u jednoznačně totožných překladových dvojic napříč zdroji.",
+      "acceptance_criteria": [
+        "Pouze totožný význam",
+        "Bez přenosu slova na větu či slučování různých významů",
+        "Oddělit režimy a směry",
+        "Bez neoprávněného zvýšení znalosti",
+        "Samostatné schválení mechanismu"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Prompt 0.9.2 požadoval prověření, nikoli povinnou implementaci; AGENTS zakazuje automatický přenos stupně."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Rozhodnutí, zda realizovat; absence přenosu není porušením zadání."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Pouze totožný význam\nBez přenosu slova na větu či slučování různých významů\nOddělit režimy a směry\nBez neoprávněného zvýšení znalosti\nSamostatné schválení mechanismu",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "AGENTS.md",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/AGENTS.md",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/LearningStore.kt",
+        "AGENTS.md"
+      ]
+    },
+    {
+      "id": "K14",
+      "title": "Priorita běžné slovní zásoby",
+      "approval": "included_in_prompt_approval_not_explicit",
+      "status": "partial",
+      "wording": "Upřednostňovat prakticky využitelnou slovní zásobu, pokud existují spolehlivé údaje o četnosti.",
+      "acceptance_criteria": [
+        "Doložená frekvence, pokud dostupná",
+        "Nezaměňovat četnost ve výukovém souboru za běžný jazyk",
+        "Zachovat lekce a původní slovníky",
+        "Legální data a offline provoz"
+      ],
+      "history": [
+        {
+          "date": null,
+          "description": "Původní malý ruční seznam; 0.9.2 přidala četnost ve výukovém souboru. Nový externí frekvenční zdroj neschválen."
+        }
+      ],
+      "independent_acceptance_verified": false,
+      "open_points": [
+        "Zdroj, licence, pokrytí jazyků a praktický přínos."
+      ],
+      "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+      "acceptance": "Doložená frekvence, pokud dostupná\nNezaměňovat četnost ve výukovém souboru za běžný jazyk\nZachovat lekce a původní slovníky\nLegální data a offline provoz",
+      "references": [
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
+          "type": "source_reference"
+        },
+        {
+          "path": "AGENTS.md",
+          "url": "https://github.com/bostikpet/Spanelska-slovicka/blob/main/AGENTS.md",
+          "type": "source_reference"
+        }
+      ],
+      "evidence": [
+        "app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt",
+        "app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
+        "AGENTS.md"
+      ]
     }
   ],
-  "originalK": null
+  "originalK": {
+    "source": "fers/Klabosnik_FERS_1.0_registr_K01-K14.json",
+    "source_sha256": "41668f9bf4aaf58124250e1ad3125dfbbf9dde2d57c5899ea27109167ce9f9e0",
+    "sha256": "72c122117453dd28079420c596593233fd62d56edf8e56b265e0c9956795cdac",
+    "metadata": {
+      "schema_version": "1.0",
+      "format_note": "Předávací JSON navržený pro FERS 1.0; oficiální schéma FERS nebylo poskytnuto.",
+      "project": "PetFerda – Klábosník",
+      "repository": "bostikpet/Spanelska-slovicka",
+      "date": "2026-12-21",
+      "audit": {
+        "branch": "main",
+        "version": "0.9.2",
+        "tree_sha": "31254e123dc8ee4d49e594f735fd28bceb006a1e",
+        "method": "Předchozí kontrola zdrojového kódu; následná kontrola shodného stromu.",
+        "tests_independently_run": false,
+        "apk_verified": false,
+        "ci_verified": false,
+        "repository_modified": false,
+        "links_mutable": true
+      },
+      "wording_note": "Konsolidované znění, nikoli doslovné citace, kromě výslovně označených citátů. Akceptační kritéria nejsou důkazy splnění.",
+      "additional_ids": {
+        "confirmed": [],
+        "note": "Další K ID nedoložena; širší registr 89 položek a přesné S01–S08 nebyly dostupné."
+      },
+      "baseline_constraints": [
+        "PetFerda – Klábosník, bez sloganu; autoři Petr Boštík a Ferda",
+        "Android offline bez registrace, reklam a serveru; lokální profil se jménem",
+        "Minimálně 10000 slov; obecný slovník, Fiesta 1 s lekcemi, Tatoeba 2616 původních vazeb",
+        "Tři možnosti, psaní, oba směry a smíšený; standardně 20 otázek; samostatné procvičování, pokračování testu, Nevím",
+        "Čtyři výsledky; alternativy a přiměřené hodnocení překlepů; offline vyhledávání",
+        "Intervaly 1,3,7,14,30,60,120 dní; žádné navyšování ve stejný den, před termínem ani při nácviku; chyba/nevím reset, částečná bez zvýšení; oddělené režimy",
+        "Offline Android TTS es-ES/es-MX, normální a pomalá rychlost",
+        "Azulejo, světlý/tmavý/systémový motiv",
+        "Univerzální jazyky, ZIP import a aktualizace, skrýt volbu při jediném jazyce; evidence licencí a autorů",
+        "Zachovat původní data, stabilní ID, cz.spanelskaslovicka.app, podpis, bezpečné zálohy",
+        "Autonomní vývoj, šetřit kredity, bez placených služeb bez souhlasu; nezasahovat do Školního parťáka"
+      ],
+      "unapproved_proposals": [
+        "Doporučení přechodu na psaní",
+        "Poslechový režim",
+        "Ruční označení obtížných slov",
+        "Vlastní slovíčka a osobní slovník",
+        "Lokální opravy překladů",
+        "CSV import a export vlastních slov",
+        "Nové tematické členění",
+        "Gamifikace a denní cíle",
+        "AI konverzace a rozpoznávání řeči"
+      ],
+      "governance": [
+        "Zachovat stabilní ID a historii rozhodnutí",
+        "Rozlišovat schválení, implementaci a ověření",
+        "Kontrolovat úplnost promptu proti registru",
+        "Neuzavírat požadavky na základě tvrzení Codexu",
+        "Evidovat důkazy, revizi a otevřené body",
+        "Nepřepisovat schválené znění bez historie",
+        "Nepřidělovat nová ID bez porovnání širšího registru"
+      ],
+      "audit_open_checks": [
+        "Regrese skutečných dat K01–K03",
+        "Dlouhodobá simulace K09",
+        "Obnova a aktualizace K10",
+        "Praktické chyby K12",
+        "Integrita databází a stabilních ID",
+        "Podpisový certifikát",
+        "GitHub Actions",
+        "Publikované APK"
+      ]
+    }
+  }
 }
