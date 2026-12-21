@@ -28,7 +28,7 @@
     "PR 5 merged c082686: Android CI 50653697883 passed including emulator API 30, all six modes, rollback, v1/v2, isolated database transfer and process restart. Guard 50653697906 passed.",
     "Production CI 50654420027 and guard 50654420038 passed on main. API 30 offline upgrade over original signed v0.6.0 retained profile and test progress. Verified public APK checksum, signatures v1/v2/v3, previous certificate, dictionary bytes and tag after download."
   ],
-  "next": " F test English and Tatoeba, G run emulator",
+  "next": " G guard, CI, signed update and release",
   "phase": 6,
   "status": "0.9.0 development",
   "release": {
@@ -92,6 +92,7 @@
     "B source-aware engine and scalar SQLite profile compiled, 7 review and 16 session checks plus modes passed | C confirm credits, D ZIP integration",
     "C official audit 50754674457 exact hashes, licenses and contributors for all 4984 IDs in assets | D add ZIP validation and restore",
     "D ZIP reader and backup compiled, both fixture archives checked | E verify identity then F test imports on emulator",
-    "E PetFerda – Klábosník resources linked, Android SDK 35 compilation passed | F test English and Tatoeba, G run emulator"
+    "E PetFerda – Klábosník resources linked, Android SDK 35 compilation passed | F test English and Tatoeba, G run emulator",
+    "F English fixtures and integration tests compiled, emulator execution pending | G guard, CI, signed update and release"
   ]
 }

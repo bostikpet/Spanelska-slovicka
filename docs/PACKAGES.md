@@ -1,6 +1,6 @@
 # PetFerda – Klábosník · místní balíčky 1
 
-Jeden ZIP může přidat celý jazyk, jeden zdroj i několik aktualizací. Jazyk rozhraní a překladů zůstává čeština. Soubory [anglická ukázka](../tests/english.zip) a [aktualizace s učebnicí](../tests/fixtures/english-v2.zip) slouží pouze k testování mimo produkční APK. Rozbalením získáš úplné příklady.
+Jeden ZIP může přidat celý jazyk, jeden zdroj i několik aktualizací. Jazyk rozhraní a překladů zůstává čeština. Soubory [anglická ukázka](../app/src/androidTest/assets/english.zip) a [aktualizace s učebnicí](../app/src/androidTest/assets/english-v2.zip) slouží pouze k testování mimo produkční APK. Rozbalením získáš úplné příklady.
 
 ## Vytvoření
 
