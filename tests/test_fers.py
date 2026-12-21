@@ -46,8 +46,8 @@ class GateTests(unittest.TestCase):
     def test_routine_requires_ci_but_no_pin(self):
         change={"base":{"sha":"base","ref":"main"},"head":{"sha":"head"}}
         task={"kind":"controls","base":"base"}
-        with patch.dict(fers.os.environ,{"FERS_PR":"42","GITHUB_EVENT_NAME":"pull_request"},clear=True), \\
-             patch.object(fers,"api",side_effect=[change,{"tree":{"sha":"tree"}}]), \\
+        with patch.dict(fers.os.environ,{"FERS_PR":"42","GITHUB_EVENT_NAME":"pull_request"},clear=True), \
+             patch.object(fers,"api",side_effect=[change,{"tree":{"sha":"tree"}}]), \
              patch.object(fers,"android") as ci:
             self.assertRaisesRegex(ValueError,"FERS_APPROVAL",fers.review,task,"tree")
             fers.review(dict(task,routine=True),"tree")

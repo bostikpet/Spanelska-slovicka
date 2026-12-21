@@ -35,7 +35,7 @@
   "tests/coverage/check.sh": "69b5d9c460ffad20288dbeaced861a245cecf8e16786bd73d7ce49bcd1e727d6",
   "tests/offline_apk.py": "588a8a17f00e6d0553432e2d3a11d41af17ccc2aa52315b9660e40bde075747d",
   "tests/run_jvm.sh": "710b3b315f58dbd8bcc199340e98202e7bf52316ff3abf0b81f731f2d20eb42a",
-  "tests/test_fers.py": "22e6594503a0c38ce8075ee7067f7c6ede091c72048103ced50600fac1c43576",
+  "tests/test_fers.py": "efb94e916c83d1007726c61c988e252bdb156c69b7adc764b098b0dbc568ff70",
   "tests/test_signing.py": "e823996e2727db080f6cee2acf2c2d2adb7108c09586f9cd3e4c69d5fdeec237",
   "tools/audit_ts.py": "c3e41b2381f40e2f045a04a65073ac6da660f5128a88e4129cef72e6512e2103",
   "tools/check_database.py": "7f474606c66093edd1a59096407a873890b271a50ebe8d60e31e75326455fb39",
