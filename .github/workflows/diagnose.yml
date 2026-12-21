@@ -1,0 +1,20 @@
+name: Gradle diagnostic
+on:
+  push:
+    branches: [choices-ci-report]
+permissions:
+  actions: read
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/bostikpet/Spanelska-slovicka/actions/jobs/156660093628/logs > "$RUNNER_TEMP/log"
+          python3 - "$RUNNER_TEMP/log" <<'PY'
+          import sys,re
+          text=open(sys.argv[1]).read().split('* What went wrong:')[-1].split('* Try:')[0]
+          text=re.sub(r'https?://[^\s]+',lambda m:m.group().split('?')[0],text)
+          print("::notice::"+' '.join(text.split())[:2200].replace('%','%25'))
+          PY
