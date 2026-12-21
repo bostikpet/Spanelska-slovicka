@@ -1,0 +1,73 @@
+# FERS 1.0 – Ferdův standard řízeného vývoje
+
+## Zahájení a evidence
+
+Přečti AGENTS.md, STATE.json a příslušnou specifikaci. Pracuj v samostatné větvi z aktuální main. V souboru fers/registry.json jsou původní pravidla RULE, fáze PHASE, historické znění SPEC, otevřená omezení OPEN a S01 až S08. Pozdější schválené změny mají přednost před historickými. Stav historical není potvrzení splnění. Stav standing je trvalý závazek. open zůstává otevřené a required se vyhodnocuje znovu při kontrole. Dřívější výsledky jsou v STATE.json a historii Git. Nepřepisuj existující záznamy. Opravu jejich obsahu řeš novým ID a zvlášť schválenou změnou pravidel.
+
+## S08 a rozsah změny
+
+Významná etapa, vydání, změna chráněných pravidel či kontrol, zjištěná nesrovnalost nebo zásadní riziko vždy vyžaduje audit Ferdy a souhlas vlastníka podle postupu níže. Totéž platí pro nejasný rozsah. Při zjištění problému zastav rutinní postup, zaznamenej nález a převeď změnu do standardní etapy. Neúspěšnou kontrolu nelze nahradit prohlášením.
+
+Rutinní cestu lze použít pro malé redakční úpravy README.md a CHANGELOG.md nebo úpravy stávajících ikon ceramic_*.xml v app/src/main/res/drawable. Limit je celkem 30 přidaných a odebraných řádků. Přidej právě jeden nový soubor routine/R-ČÍSLO.json s jedinečným ID z velkých písmen ASCII, číslic a pomlček. Jeho obsah tvoří popis zadání a mapa všech změněných cest na výsledné SHA-256 z příkazu sha256sum. Příklad struktury s místem pro skutečný otisk
+
+```json
+{"description":"Oprava překlepu","significant":false,"risk":false,"discrepancy":false,"evidence":{"README.md":"<sha256>"}}
+```
+
+U rutiny neměň chráněné STATE.json ani registr. Historii těchto úloh uchovává Git v routine/ a důkazy poskytují povinné běhy CI pro odpovídající PR, základ a strom. Brána porovnává skutečný diff s pravidly a evidencí. U ikon vyžaduje také aplikační testy. Volby v záznamu samy výjimku nezakládají. Věcný problém, který nikdo nezaznamená, skript nemusí rozpoznat. Ochrana větve a CODEOWNERS platí vždy.
+
+## Původní registr Klábosníku
+
+Předaný soubor fers/Klabosnik_FERS_1.0_registr_K01-K14.json zachovává původní bajty a údaje auditu 0.9.2. Funkce imported_k převádí všech 14 řádků do fers/registry.json. originalK.metadata obsahuje všechna ostatní pole včetně návrhů, omezení a osmi otevřených kontrol. Původní evidence je v references, její cesty v evidence. Pole acceptance spojuje nezměněná acceptance_criteria po řádcích. Každá kontrola porovnává otisk zdroje, metadata i celé řádky.
+
+Stav status, rozhodnutí approval a nezávislé ověření independent_acceptance_verified mají samostatný význam. Odkazy na kód ani stav implemented nedokládají akceptaci. Všech 14 otevřených bodů zůstává v open_points. Etapa FERS-1 ověřuje převzetí registru. Případné další schválené změny zaznamenej s odkazem na původní ID a zachovej tento historický stav.
+
+## Stavy a opakované přiřazení K
+
+Příkaz `python3 -I tools/fers.py statuses` vypíše stavy K v pracovní kopii. Ve vývojové větvi jde o návrh. Za schválené považuj až výsledky z chráněné main po úspěšné bráně. Původní řádek requirements včetně status, approval, historie a údajů o nezávislém převzetí zůstává beze změny.
+
+Do points nové standardní etapy vlož existující ID s cílem práce a do existing stejné ID s cílovým stavem. Další řádek requirements pro něj nevytvářej. Lze použít i samotné existující K bez nových ID. Na konec statusHistory v registru připoj pro každý odkaz právě jeden záznam. Modelový příklad pro etapu MODEL s existing rovným `{"K05":"implemented"}`
+
+```json
+{"task":"MODEL","id":"K05","from":"missing","to":"implemented","evidence":{"tests/example.py":"<SHA-256 skutečného důkazu>"}}
+```
+
+Hodnota from musí navazovat na poslední stav. Pro ověření bez změny zopakuj stejný stav v to. Změny mezi missing, partial a implemented jsou povoleny pouze u původně approved. Odložení ani změna schválení touto cestou nejsou možné. Důkaz musí být neprázdný verzovaný soubor, u opravy zahrň také test z fixes. Historické otisky se vztahují ke stromům příslušných etap. Otisk sám nezaručuje věcnou správnost důkazu.
+
+Jde vždy o chráněnou změnu. Ferda musí v JSON auditu kromě checks pro všechna ID potvrdit i přesnou mapu existing ze zadání. Vlastník schvaluje celý strom a konkrétní audit podle S08. Stav implemented sám neznamená nezávislé převzetí ani uzavření otevřených bodů.
+
+Pro standardní etapu zkopíruj strukturu fers/tasks/FERS-1.json do nového souboru s jedinečným ID. Zapiš přesné body pod points, do registru přidej pro každý nový bod řádek se stejným ID, source rovným ID etapy, stavem required, akceptací a cestami k důkazům. Do fixes uveď ID každé opravované chyby a cestu k jejímu testu. Ve STATE.json nastav fers.task a fers.base, stejně jako v zadání nastav base na úplné SHA výchozí main. Ulož výsledky a další krok. Kontrola ověřuje pokrytí zapsaných bodů. Porovnání s původním slovním zadáním a posouzení věcné dostatečnosti důkazů náleží nezávislému auditu.
+
+Pro čistě procesní změnu použij controls, pro aplikaci application a k vydání release. Oba poslední typy přidávají android na konec checks. Při opravě nejdřív reprodukuj chybu, přidej automatický test do existující sady, ověř selhání před opravou a průchod po ní. Uchovej obě reference v popisu PR. Opakované kontroly obsahu spouští tools/check_database.py. Pro změnu dat Tatoeba navíc postupuj podle TATOEBA.md. Povinné testy neoznačuj za volitelné.
+
+## Příkazy
+
+Z kořene repozitáře používej Python 3.11 nebo novější. Výchozí režim je kontrola čistého commitu. Pro soupis nových chráněných souborů je nejprve přidej do indexu Git. Následující příkazy vypíší navrženou změnu, nic neschvalují.
+
+```bash
+python3 -I tools/fers.py inventory > /tmp/fers-proposal.json
+diff -u fers/manifest.json /tmp/fers-proposal.json
+```
+
+Po kontrole rozdílů předlož aktualizovaný soupis v PR. Nekopíruj otisky automaticky při chybě. Změna AGENTS.md vyžaduje také aktualizaci obou původních otisků a schválení vlastníkem. Po commitu spusť následující příkazy.
+
+```bash
+python3 -I tools/fers.py check
+python3 -I tools/fers.py verify
+```
+
+check ověří registr, soupis chráněných vstupů, obsah a negativní scénáře. verify navíc přes přihlášené GitHub CLI ověří poslední vydání, commit, produkční běh a povinné kroky a porovná SHA-256 veřejného souboru s evidencí. Historické vydání dokládá výhradně původní vstupy. Změněný kód potřebuje vlastní Android CI. Ztracený log nebo nedostupná služba zablokuje ověření. Pouhá přítomnost souboru uvedeného v registru nepředstavuje úspěch testu.
+
+## Schválení vlastníkem a audit Ferdy pro standardní etapy
+
+1. V PR otevři **Files changed**. Zkontroluj zvlášť AGENTS.md, CODEOWNERS, oba workflow, kritéria, povinné testy, nástroje a nové otisky. Původní pravidla zůstávají platná do schválení. Zkontroluj i GitHub **Settings → Rules → Rulesets**, pravidlo 30042572, vyžadovaný project-rules-guard a revizi CODEOWNERS. Neměň nastavení kvůli průchodu kontroly.
+2. Ze stejné větve zjisti strom příkazem `git rev-parse 'HEAD^{tree}'`. Předej Ferdovi původní zadání, diff, výstupy strojových kontrol a toto ID. Ferda prověří každý bod, změny kontrol a nesrovnalosti. Při nálezu oprav příčinu, vytvoř nový commit a opakuj audit dotčených částí. Codex nesmí vytvořit souhlas ani vystupovat jako Ferda.
+3. Nezávislý výsledek nech zveřejnit v **Conversation** daného PR jako samostatný komentář ve formátu JSON bez Markdownu. Pokud Ferda nemá účet, vlastník vloží jeho nezměněný výstup. Pole auditor má hodnotu Ferda, tree je celé ID stromu, decision je PASS pouze při úspěchu, findings je prázdné pole jen po vypořádání všech nálezů. checks je objekt obsahující pro každé ID z points přesný popis ověření s odkazem na důkaz. Neuváděj osobní údaje ani tajemství.
+4. Vlastník po nezávislém přečtení výsledku spustí `python3 -I tools/fers.py proposal ČÍSLO_PR ČÍSLO_KOMENTÁŘE`. Číslo komentáře je za #issuecomment- v jeho odkazu. Příkaz jen vypíše vazbu stromu, PR, komentáře a SHA-256 textu. V **Settings → Secrets and variables → Actions → Variables → New repository variable** ulož jako FERS_APPROVAL výhradně schválený výstup. Pro další etapu použij **Edit**. Schválení provádí vlastník mimo relaci agenta. Jde o veřejnou proměnnou, nikoliv podpisový klíč. Nový strom, jiný komentář nebo změna jeho textu vyžaduje nové schválení.
+5. Otevři **Actions → Project rules guard → Re-run failed jobs** u PR. Při změně základní větve aktualizuj zadání a audit. Až po zelené kontrole, vyřízení revize vlastníka a kontrole výsledků zvol **Ready for review** a **Squash and merge** podle pravidel repozitáře. Nepoužívej bypass. Pouze gate smí vydat HOTOVO pro předslučovací kontrolu. To samo nepotvrzuje vydání.
+
+## Vydání a hranice důvěry
+
+Nový produkční postup je neověřený až do skutečného vydání přes FERS. Verze 0.9.2 pochází z předchozího postupu. Aktualizuj podle docs/RELEASE.md verzi, ověřené předchozí APK, SHA-256, značku a text vydání. release vyžaduje úspěšný běh Android CI odpovídající PR i základu, včetně JVM a emulátoru. Při sloučení musí přesně odpovídat schválený strom. Původní oddělené podepisování v android-release zůstává. K publikaci je nutný úspěšný offline test na izolovaném emulátoru, shoda certifikátu, otisku APK před testem, po něm a po stažení konceptu vydání. Kontrola ještě jednou stáhne veřejný soubor. Při neshodě po zveřejnění ihned zastav distribuci a informuj vlastníka. Zapiš skutečné výsledky, URL a otisky do STATE.json. Nevyžaduj sestavení pro pouhou změnu evidence.
+
+GitHub vyhodnocuje povinný název kontroly, nikoli neměnnost jejího kódu. Bez ochrany CODEOWNERS by šlo navrhnout její nahrazení. Otisky v téže větvi samy nestačí. Externí souhlas je důvěryhodný pouze pokud oprávnění k proměnným má vlastník a nikdo je nevyužije jeho jménem. Ověření původu lidského či externího auditu provádí vlastník. Pro silnější oddělení lze po jeho rozhodnutí využít organizační povinné workflow nebo samostatnou schvalovací identitu. Tato změna neupravuje oprávnění GitHubu.

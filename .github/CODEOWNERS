@@ -1,3 +1,10 @@
 /AGENTS.md @bostikpet
 /.github/workflows/ @bostikpet
 /.github/CODEOWNERS @bostikpet
+/fers/ @bostikpet
+/tools/ @bostikpet
+/tests/ @bostikpet
+/app/src/test/ @bostikpet
+/app/src/androidTest/ @bostikpet
+/docs/ @bostikpet
+/STATE.json @bostikpet

@@ -5,12 +5,33 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
+  checks: read
+  pull-requests: read
+  issues: read
 jobs:
   project-rules-guard:
+    name: ${{ github.event_name == 'pull_request' && 'project-rules-guard' || 'FERS push validation' }}
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Verify approved AGENTS.md
         shell: bash
         run: |
-          test "$(git hash-object AGENTS.md)" = '96ec9d139731eae1194c02d97e7d5ed5b64972b9'
+          test "$(git hash-object AGENTS.md)" = 'fcd23ac9ca90c55c7272497fc26870bc300a6dce'
+      - name: Validate registry, negative controls and public evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FERS_BASE: ${{ github.event.pull_request.base.sha }}
+          FERS_APPROVAL: ${{ vars.FERS_APPROVAL }}
+          FERS_PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_REF" == refs/heads/main ]]; then
+            python3 -I tools/fers.py gate
+          else
+            python3 -I tools/fers.py verify
+          fi
