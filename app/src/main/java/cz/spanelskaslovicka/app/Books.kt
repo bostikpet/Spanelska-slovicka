@@ -96,6 +96,8 @@ internal class Book(val key: String, data: JSONObject, private val extra: Int) {
             Candidate(id,progress[id],dir,prompt(it,dir))
         }
 
+    fun lesson(id: String) = rows[id]?.let { lessons[it.lesson] }
+
     fun lookup(id: String): Question? {
         val w = rows[id] ?: return null
         val dir = id.split(':')[1]

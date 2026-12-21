@@ -1,5 +1,9 @@
 # Změny
 
+## 0.8.1
+
+Šest kombinací u obou zdrojů. Střídání směrů, volitelný světlý a tmavý motiv a sjednocený vzhled Azulejo. Přehlednější zadání a oprava chyby, rozdělení výsledků podle skutečného směru.
+
 ## 0.8.0
 
 Fiesta 1 offline, výběr lekcí a nepřiřazených slovíček, obousměrný výběr a psaní španělských odpovědí. Statistiky rozlišují zdroje.

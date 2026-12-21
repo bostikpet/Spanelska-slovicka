@@ -58,8 +58,8 @@ def install(apk):
         raise RuntimeError("APK installation failed")
 
 
-def snapshot(name):
-    find("Slovníček")
+def snapshot(name, landmark="Slovníček"):
+    find(landmark)
     os.makedirs("screenshots", exist_ok=True)
     png = subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=20)
     if not png.startswith(b"\x89PNG"):
@@ -108,6 +108,13 @@ def main(apk):
     tap("Zrušit")
     find("Test · 1 z 20 hotovo")
     tap("Nastavení a výsledky")
+    tap("Tmavý")
+    if find("Tmavý").get("checked") != "true":
+        raise RuntimeError("Dark override not selected")
+    snapshot("settings-dark","Změnit jméno")
+    tap("Světlý")
+    snapshot("settings-light","Změnit jméno")
+    tap("Podle systému")
     tap("Exportovat zálohu")
     tap("SAVE")
     find("Pokračovat v testu")
@@ -146,8 +153,8 @@ def main(apk):
     find("Otázka 2 / 20")
     tap("Domů")
     tap("Ruční psaní")
-    if find("Čeština → španělština").get("checked") != "true":
-        raise RuntimeError("Missing default writing direction")
+    if find("Španělština → čeština").get("checked") != "true":
+        raise RuntimeError("Changing mode changed the direction")
     tap("Oba směry")
     tap("Nový test")
     tap("Zahájit nový")
@@ -159,6 +166,8 @@ def main(apk):
         raise RuntimeError("Mode did not persist")
     tap("Zdroj · Obecný slovník  ▾")
     tap("Fiesta 1")
+    if find("Oba směry").get("checked") != "true":
+        raise RuntimeError("Source changed the direction")
     tap("Vybrané skupiny: 15 z 16  ▾")
     tap("Vše")
     tap("Žádné")
@@ -182,11 +191,26 @@ def main(apk):
     shell("wm", "density", "420")
     shell("am", "force-stop", PACKAGE)
     start()
-    snapshot("phone")
-    shell("cmd", "uimode", "night", "no")
-    shell("am", "force-stop", PACKAGE)
-    start()
-    snapshot("phone-light")
+    shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
+    for theme in ("dark","light"):
+        if theme == "light":
+            shell("cmd", "uimode", "night", "no")
+            shell("am", "force-stop", PACKAGE)
+            start()
+        snapshot("home-" + theme)
+        tap("Pokračovat v testu")
+        snapshot("question-" + theme, "Fiesta 1 · Lekce 1")
+        tap("android.widget.EditText")
+        shell("input", "text", "zzztest")
+        find("Ověřit")
+        if "mInputShown=true" not in shell("dumpsys", "input_method"):
+            raise RuntimeError("Soft keyboard not visible")
+        snapshot("ime-" + theme,"zzztest")
+        tap("Ověřit")
+        find("Tvoje odpověď: zzztest")
+        snapshot("result-" + theme,"Další otázka")
+        tap("Domů")
+        find("Slovníček")
     shell("settings", "put", "system", "font_scale", "1.3")
     shell("wm", "density", "520")
     shell("am", "force-stop", PACKAGE)

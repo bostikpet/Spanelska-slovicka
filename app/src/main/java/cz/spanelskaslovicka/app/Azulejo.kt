@@ -11,14 +11,14 @@ import android.widget.*
 import android.widget.LinearLayout.LayoutParams
 import kotlin.math.roundToInt
 
-internal class CeramicHome(
-    private val host: Activity, private val root: LinearLayout, night: Boolean, name: String
+internal class Azulejo(
+    private val host: Activity, private val root: LinearLayout, night: Boolean, name: String?
 ) {
     private val config = host.resources.configuration
     private val compact = config.screenWidthDp < 360 || config.fontScale > 1.15f
     private fun dp(n: Int) = (n * host.resources.displayMetrics.density).roundToInt()
     private fun color(hex: String) = Color.parseColor("#$hex")
-    private val ink = color(if (night) "DBE9FF" else "163869")
+    val ink = color(if (night) "DBE9FF" else "163869")
     private val paper = color(if (night) "101B2B" else "FFFBEF")
     private val surface = color(if (night) "192D46" else "FFFFFF")
     private val selected = color(if (night) "254873" else "E4EDF9")
@@ -27,7 +27,7 @@ internal class CeramicHome(
     private val blue = color("133E79")
     private val cream = color("FFFBEF")
     private val serif = Typeface.createFromAsset(host.assets, "design/fraunces.ttf")
-    private val body = column()
+    val body = column()
     private fun column() = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
     private fun full(top: Int = 0) = LayoutParams(-1,-2).apply { topMargin = dp(top) }
     private fun share(weight: Float = 1f) = LayoutParams(0,-2,weight)
@@ -62,12 +62,16 @@ internal class CeramicHome(
                 scaleType = ImageView.ScaleType.CENTER_CROP
             }, LayoutParams(0,-1,1f))
         }
-        root.addView(strip,LayoutParams(-1,dp(46)))
+        root.addView(strip,LayoutParams(-1,dp(if (name == null) 26 else 39)))
         root.addView(rule(),LayoutParams(-1,dp(1)))
         val side = maxOf(dp(if (compact) 14 else 22), (dp(config.screenWidthDp)-dp(580))/2)
         body.setPadding(side,0,side,0)
         root.addView(body,full())
-        body.addView(title("Slovníček",if (compact) 35f else 43f),full(10))
+        if (name != null) greeting(name)
+    }
+
+    private fun greeting(name: String) {
+        body.addView(title("Slovníček",if (compact) 32f else 38f),full(8))
         val flourish = LinearLayout(host).apply { gravity = Gravity.CENTER }
         flourish.addView(rule(),LayoutParams(dp(54),dp(1)))
         flourish.addView(title("  ✤  ",15f).apply {
@@ -76,7 +80,7 @@ internal class CeramicHome(
         })
         flourish.addView(rule(),LayoutParams(dp(54),dp(1)))
         body.addView(flourish,full())
-        body.addView(title("¡Hola, $name!",24f),full())
+        body.addView(title("¡Hola, $name!",21f),full())
     }
 
     private fun action(label: String, symbol: Int, fill: Int, tint: Int, size: Float, click: () -> Unit) =
@@ -86,17 +90,64 @@ internal class CeramicHome(
             typeface = if (size >= 18f) serif else Typeface.DEFAULT_BOLD
             textSize = size
             minWidth = 0
-            minHeight = dp(50)
+            minHeight = dp(48)
             setPadding(dp(10),dp(6),dp(10),dp(6))
             backgroundTintList = null
             stateListAnimator = null
             elevation = 0f
             background = RippleDrawable(ColorStateList.valueOf(0x447897BC),box(fill,12),box(Color.WHITE,12))
             setTextColor(tint)
-            setCompoundDrawablesRelativeWithIntrinsicBounds(icon(symbol,tint),null,null,null)
+            if (symbol != 0) setCompoundDrawablesRelativeWithIntrinsicBounds(icon(symbol,tint),null,null,null)
             compoundDrawablePadding = dp(4)
             setOnClickListener { if (root.isAttachedToWindow) click() }
         }
+
+    fun label(value: String, size: Float, tint: Int) {
+        body.addView(title(value,size).apply {
+            setTextColor(tint)
+            if (size < 21f) typeface = Typeface.DEFAULT
+            if (value.length > 120 && size < 21f) gravity = Gravity.START
+            setPadding(0,dp(4),0,dp(4))
+        },full(4))
+    }
+
+    fun button(value: String, primary: Boolean, click: () -> Unit): Button {
+        val link = value == "Nahlásit chybný překlad"
+        val secondary = link || value == "Nevím" || value == "Domů"
+        val symbol = when {
+            link -> R.drawable.ceramic_pen_line
+            value == "Ověřit" -> R.drawable.ceramic_check
+            primary -> R.drawable.ceramic_play
+            else -> 0
+        }
+        val fill = when { primary -> blue; secondary -> Color.TRANSPARENT; else -> selected }
+        val result = action(value,symbol,fill,if (primary) cream else ink,
+            when { primary -> 19f; link -> 14f; else -> 16f },click)
+        if (link) {
+            body.addView(rule(),LayoutParams(-1,dp(1)).apply { topMargin = dp(18) })
+            result.typeface = Typeface.DEFAULT
+        }
+        body.addView(result,full(if (secondary) 3 else 9))
+        return result
+    }
+
+    fun input() = EditText(host).apply {
+        setTextColor(ink)
+        setHintTextColor(if (paper == cream) color("52637D") else color("AEC5E0"))
+        backgroundTintList = null
+        background = box(surface,12,edge)
+        minHeight = dp(50)
+        setPadding(dp(13),dp(10),dp(13),dp(10))
+    }
+
+    fun meter(position: Int, total: Int) {
+        body.addView(ProgressBar(host,null,android.R.attr.progressBarStyleHorizontal).apply {
+            max = total
+            progress = position
+            progressTintList = ColorStateList.valueOf(gold)
+            progressBackgroundTintList = ColorStateList.valueOf(edge)
+        },full(3))
+    }
 
     fun picker(label: String, click: () -> Unit) {
         body.addView(action(label,R.drawable.ceramic_book_open,selected,ink,16f,click), full(8))
@@ -105,7 +156,7 @@ internal class CeramicHome(
     fun resume(test: ActiveTest, click: () -> Unit) {
         val card = column().apply {
             background = box(blue,19)
-            setPadding(dp(16),dp(10),dp(16),dp(16))
+            setPadding(dp(14),dp(8),dp(14),dp(12))
         }
         val row = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
         val info = column()
@@ -130,8 +181,8 @@ internal class CeramicHome(
         },LayoutParams(dp(54),dp(54)).apply { marginStart = dp(12) })
         card.addView(row,full())
         val label = if (test.position < test.ids.size) "Pokračovat v testu" else "Zobrazit výsledky"
-        card.addView(action(label,R.drawable.ceramic_play,cream,blue,18f,click),full(10))
-        body.addView(card,full(14))
+        card.addView(action(label,R.drawable.ceramic_play,cream,blue,18f,click),full(8))
+        body.addView(card,full(11))
     }
 
     private fun states(on: Drawable, off: Drawable) = StateListDrawable().apply {
@@ -141,7 +192,7 @@ internal class CeramicHome(
 
     fun select(label: String, symbol: Int, paired: Boolean, options: List<Pair<String,String>>,
                current: String, changed: (String) -> Unit) {
-        body.addView(title(label,18f,symbol),full(16))
+        body.addView(title(label,18f,symbol),full(13))
         val horizontal = paired && !compact
         val group = RadioGroup(host).apply {
             orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
@@ -158,7 +209,7 @@ internal class CeramicHome(
                 tag = key
                 textSize = 15f
                 setTextColor(ink)
-                minHeight = dp(50)
+                minHeight = dp(48)
                 setPadding(dp(12),dp(6),dp(8),dp(6))
                 buttonDrawable = null
                 val check = LayerDrawable(arrayOf(box(ink,12),icon(R.drawable.ceramic_check,paper)))
@@ -179,12 +230,12 @@ internal class CeramicHome(
             if (key == current) group.check(radio.id)
         }
         group.setOnCheckedChangeListener { g,id -> changed(g.findViewById<RadioButton>(id).tag as String) }
-        body.addView(group,full(7))
+        body.addView(group,full(6))
     }
 
     fun actions(active: Boolean, begin: (Boolean) -> Unit, dictionary: () -> Unit, settings: () -> Unit) {
         val start = if (active) "Nový test" else "Zahájit test · 20 slovíček"
-        body.addView(action(start,R.drawable.ceramic_circle_plus,blue,cream,18f) { begin(false) },full(18))
+        body.addView(action(start,R.drawable.ceramic_circle_plus,blue,cream,18f) { begin(false) },full(15))
         body.addView(action("Procvičit známá slovíčka",R.drawable.ceramic_repeat_2,0,ink,16f) { begin(true) },full(3))
         val nav = LinearLayout(host).apply {
             orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL

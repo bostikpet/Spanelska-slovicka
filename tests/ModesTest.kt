@@ -7,6 +7,12 @@ fun main() {
         check(ids.toSet().size == 20)
         check(if(d=="mixed") ids.count { it.startsWith("cs-es") } == 10 else ids.all { it.startsWith(d) })
     }
+    val pairs = (1..30).flatMap { n -> listOf("cs-es","es-cs").map { Candidate("book:$it:$n", null, it) } }
+    repeat(20) {
+        val mixed = Session.select(pairs,1)
+        check(mixed.map { it.substringAfterLast(':') }.distinct().size == 20)
+        check(mixed.zipWithNext().all { it.first.split(':')[1] != it.second.split(':')[1] })
+    }
     check(Session.select(pool.take(33), 1).size==20)
     val shuffles = (1..30).map { Session.choices(listOf("a","b","c"),1,Random(it)) }
     check(shuffles.all { it.first[it.second]=="b" } && shuffles.map { it.second }.toSet().size==3)
