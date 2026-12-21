@@ -1,4 +1,4 @@
-# AGENTS.md — Španělská slovíčka
+# AGENTS.md — PetFerda – Klábosník
 
 Platí pro celý repozitář. Před každou prací načti tento soubor, STATE.json a relevantní dokumentaci, pokud existují.
 
@@ -33,3 +33,9 @@ Platí pro celý repozitář. Před každou prací načti tento soubor, STATE.js
 - Používej jen nainstalované offline hlasy Android TTS. Nepřidávej internetové oprávnění, server ani nahrávky. Ověř v režimu letadlo dokončení syntézy i chování bez hlasu. Zastav řeč při navigaci a zruš čekající požadavky.
 - Reproduktor ve slovníku a při vyhodnocení patří ke španělštině. Před vyhodnocením smí číst jen španělské zadání. Zachovej es-ES, es-MX, dvě rychlosti a volitelné přehrání po odpovědi. Starší profily a zálohy mají výchozí es-ES, normální rychlost a automatiku vypnutou.
 - Zachovej text „Autoři aplikace: Petr Boštík a Ferda“ dole na hlavní obrazovce a v části O aplikaci s verzí z nainstalovaného balíčku.
+
+## Závazné od 0.9.0
+- Oficiální název je PetFerda – Klábosník bez sloganu. Zachovej autory, původní applicationId, podpis, české rozhraní a Azulejo pro španělštinu.
+- Pravidla výslovnosti platí pro cílový jazyk konkrétní otázky. Při jediném jazyce skryj výběr. Používej společný systém, stabilní ID a konfiguraci podle docs/PACKAGES.md. Udržuj všech šest kombinací v každém zdroji, oddělené výsledky a obnovu balíčků. Anglické příklady patří jen do testů.
+- Obecný slovník, Fiesta 1 a Fráze a věty jsou offline součástí APK. Tatoeba musí zachovat 2 616 originálních vazeb, doložené alternativy a úplné přiřazení autorů a licencí. Před změnou obsahu opakuj audit podle docs/TATOEBA.md. Nezveřejňuj neověřená data.
+- Při změnách ZIP importu testuj neúspěch bez změny dat, aktualizaci, přidání učebnice a obnovu na čisté instalaci. Při vydání testuj přechod přes poslední podepsanou verzi. Aktualizace otisků pravidel a vydávací značky pro 0.9.0 vychází z výslovného požadavku vlastníka.
