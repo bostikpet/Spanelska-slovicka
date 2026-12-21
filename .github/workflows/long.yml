@@ -1,0 +1,31 @@
+name: Long prompt
+on:
+  push:
+    branches: [long-check-090]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50755039803
+          name: spanelska-debug
+          path: apk
+      - run: sudo chown "$(id -un)" /dev/kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 30
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: python3 tests/long090.py apk/*.apk
+      - if: always()
+        run: javac -d /tmp tests/HomePreview.java && java -cp /tmp HomePreview long long-ime
