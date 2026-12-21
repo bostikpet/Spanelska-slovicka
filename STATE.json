@@ -19,7 +19,7 @@
     "owner_tool": "OpenSSL in Termux, no local JVM required",
     "source": "Owner confirmed external backup. Environment secrets and certificate pin verified by successful production signing job 156288661580."
   },
-  "branch": "matched-choices",
+  "branch": "release-091",
   "update070": [
     "JVM passed: existing 20 checks + mixed quotas, unique selection, shuffle, grading, intervals. UI wiring pending.",
     "Data layer compiled against Android 35. SQLite migration fixture and dictionary hash passed. Backup v2, profile and practice need Android integration tests.",
@@ -28,9 +28,9 @@
     "PR 5 merged c082686: Android CI 50653697883 passed including emulator API 30, all six modes, rollback, v1/v2, isolated database transfer and process restart. Guard 50653697906 passed.",
     "Production CI 50654420027 and guard 50654420038 passed on main. API 30 offline upgrade over original signed v0.6.0 retained profile and test progress. Verified public APK checksum, signatures v1/v2/v3, previous certificate, dictionary bytes and tag after download."
   ],
-  "next": "Verify PR on emulator. No release requested.",
+  "next": "Check signed upgrade from v0.9.0 build 66 and publication.",
   "phase": 6,
-  "status": "offline distractors implemented",
+  "status": "0.9.1 candidate",
   "release": {
     "tag": "v0.9.0",
     "versionCode": 66,
@@ -99,6 +99,19 @@
     "G production 50757342862 and guard 50757342931 passed including signed update from 57. Public tag, app ID, name, hash, signature v1/v2/v3 and dictionary bytes checked. 10 previews in docs/emulator-090."
   ],
   "distractors": [
-    "SDK 35 compilation, SQLite and asset integrity passed. JVM 1002 representative pair/direction cases across five sources, sparse fallback and 7 review + 16 session checks passed. See docs/SPEC.md for heuristic limits."
+    "SDK 35 compilation, SQLite and asset integrity passed. JVM 1002 representative pair/direction cases across five sources, sparse fallback and 7 review + 16 session checks passed. See docs/SPEC.md for heuristic limits.",
+    "PR #11 guard 50767002327 and Android 50767002453 attempt 2 passed incl. emulator API 30 and Créeme both ways. First Gradle plugin resolution failed. Main 50769339175 build and sign passed. No public release or signed upgrade test for this patch."
+  ],
+  "coverage091": [
+    "general es-cs 0/11611",
+    "fiesta_1 es-cs 0/1357",
+    "tatoeba_phrases_es_cs es-cs 0/2408",
+    "general cs-es 0/12884",
+    "fiesta_1 cs-es 0/1357",
+    "tatoeba_phrases_es_cs cs-es 0/2408",
+    "pack_en_demo en-cs 0/25",
+    "pack_en_reader en-cs 0/6",
+    "pack_en_demo cs-en 0/25",
+    "pack_en_reader cs-en 0/6"
   ]
 }

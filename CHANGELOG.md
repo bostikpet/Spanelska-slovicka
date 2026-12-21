@@ -1,3 +1,7 @@
+## PetFerda – Klábosník 0.9.1
+
+Výběr podobných nesprávných odpovědí napříč zdroji. Položky bez dvou vhodných možností zůstávají dostupné pro psaní. Překlady a stabilní ID beze změny.
+
 ## PetFerda – Klábosník 0.9.0
 
 Nový název a ikona, 2 616 dvojic Tatoeba, jazyky a zdroje ze ZIP, offline hlasy podle otázky, přenos importů se zálohou.
