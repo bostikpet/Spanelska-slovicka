@@ -62,3 +62,9 @@ Po normalizaci se vyloučí známé odpovědi a výrazy se společným překlade
 Rozdíl počtu slov nepřekročí větší z hodnot 1 a třetina počtu slov správné odpovědi. Rozdíl délek nepřekročí větší z hodnot 4 a dvě třetiny délky kratší možnosti. Podíly se zaokrouhlují dolů. Bez dvou vhodných možností se pro nový výběrový test hledá jiná otázka. Psaní zůstává dostupné i pro ojedinělé délky. Starší rozehraná otázka bez vhodné trojice nabídne psaní s vysvětlením. Pozice správné odpovědi se stále náhodně mění.
 
 Kontrola přes bash tests/run_jvm.sh načte v režimu čtení SQLite, Fiesta 1, Tatoeba a oba zdroje anglického testovacího balíčku v2. Testuje oba směry a malý umělý zdroj bez vhodné trojice. Android RegressionRunner navíc kontroluje skutečný příklad v obou směrech přes LearningStore.
+
+### Úplná kontrola 0.9.1
+
+Kontrola nad verzí 564ff5c používá skutečný výběr Distractors a ID otázek v každém směru. U balíčků jsou alternativy součástí položky. Počítají se všechny lekce včetně nepřiřazených položek. Všechny položky prošly, tedy 32 025 směrových otázek v APK a dalších 62 v anglickém testovacím balíčku v2. Přesné počty ukládá STATE.json pod coverage091. Výsledek platí pro tento obsah. Pro psaní se podmínka tří možností neuplatňuje.
+
+Pro opakování nastav KOTLINC na kompilátor Kotlin, ANDROID_JAR na android.jar platformy 35 a JSON_JAR na org.json 20240303 pro JVM. Spusť bash tests/coverage/check.sh z kořene. U každé případné chybějící trojice kontrola navíc zkusí výběr bez filtru a hodnocení psané odpovědi. Aktualizace workflow pro vydání 0.9.1 mění vydávací značku, předchozí ověřený balíček a údaje vydání, podpis zůstává stejný.
