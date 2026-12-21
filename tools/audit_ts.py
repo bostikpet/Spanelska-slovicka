@@ -1,28 +1,57 @@
-import hashlib, subprocess, re, bz2, base64, zlib
+"""Read text SHA-256 index from stdin, verify official Tatoeba metadata and emit Czech credits."""
+import base64, bz2, hashlib, subprocess, sys, tempfile, zlib
 from pathlib import Path
-from html import unescape
+from collections import defaultdict
 
-def fetch(url, name):
-    return not subprocess.call(['curl','-fsSL','--max-time','60',url,'-o',name])
+def download(directory, language, name):
+    url = f'https://downloads.tatoeba.org/exports/per_language/{language}/{language}_sentences_{name}.tsv.bz2'
+    path = Path(directory) / f'{language}-{name}.bz2'
+    subprocess.run(['curl', '-fsSL', '--retry', '2', '--max-time', '90', url, '-o', path], check=True)
+    print(url, hashlib.sha256(path.read_bytes()).hexdigest(), file=sys.stderr)
+    with bz2.open(path, 'rt', encoding='utf-8') as src:
+        for line in src:
+            yield line.rstrip('\r\n').split('\t')
 
-def note(text):
-    print("::notice::"+text.replace('%','%25').replace('\r','%0D').replace('\n','%0A'))
+def verify(index):
+    credits = ['Tatoeba • Fráze a věty', 'https://tatoeba.org', 'Export 20. 12. 2026 • převod do JSON, spojení překladů podle ID bez změny znění vět.',
+        'Zdroj: https://tatoeba.org/en/downloads', 'CC BY 2.0 FR • https://creativecommons.org/licenses/by/2.0/fr/',
+        'U případných vět označených CC0 platí také https://creativecommons.org/publicdomain/zero/1.0/',
+        'Původní věty: https://tatoeba.org/en/sentences/show/ID (za ID dosaďte číslo věty).',
+        'Přispěvatelé podle podrobného exportu Tatoeba a čísla jejich vět:']
+    with tempfile.TemporaryDirectory() as directory:
+        for language, count, label in [('spa',2408,'Španělština'), ('ces',2576,'Čeština')]:
+            need = {int(sid):h for lang,sid,h in index if lang == language}
+            if len(need) != count:
+                raise ValueError('Unexpected index size')
+            def checked(rows):
+                found = {}
+                for row in rows:
+                    sid = int(row[0])
+                    if sid not in need:
+                        continue
+                    if sid in found or row[1] != language or hashlib.sha256(row[2].encode()).hexdigest() != need[sid]:
+                        raise ValueError(f'ID mismatch {sid}')
+                    found[sid] = row[3]
+                return found
+            authors = checked(download(directory, language, 'detailed'))
+            cc0 = checked(download(directory, language, 'CC0'))
+            if authors.keys() != need.keys() or any(name in ('',r'\N') for name in authors.values()):
+                raise ValueError('Missing attribution')
+            grouped = defaultdict(list)
+            for sid, author in authors.items():
+                grouped['CC0' if sid in cc0 else 'CC BY 2.0 FR',author].append(sid)
+            print(language,len(authors),'CC0',len(cc0),'contributors',len(set(authors.values())),file=sys.stderr)
+            credits.append('\n'+label)
+            for (license, author), ids in sorted(grouped.items()):
+                credits.append(f'{author} ({license}) — '+', '.join(map(str,sorted(ids))))
+    return ('\n'.join(credits)+'\n').encode()
 
-for url in ['https://tatoeba.org/en/downloads','https://tatoeba.org/en/terms_of_use','https://downloads.tatoeba.org/exports/per_language/spa/','https://downloads.tatoeba.org/exports/']:
-    if fetch(url,'page'):
-        raw=Path('page').read_text()
-        text=' '.join(unescape(re.sub('<[^>]*>',' ',raw)).split())
-        note(url+' '+' '.join(re.findall(r'.{0,95}(?:Creative Commons|license|CC0|CC BY|sentences_detailed).{0,140}', text,re.I))[:2400]+' '+str(re.findall('href="([^"]*(?:creativecommons|licens|cc0)[^"]*)"',raw,re.I))[:500])
-    else: note(url+' unavailable')
-for lang in ['ces','spa']:
-    need={sid:h for l,sid,h in (r.split() for r in Path('tatoeba.ids').read_text().splitlines()) if l==lang}
-    credits={}
-    if fetch(f'https://downloads.tatoeba.org/exports/per_language/{lang}/{lang}_sentences_detailed.tsv.bz2',lang):
-        for line in bz2.open(lang,'rt'):
-            row=line.rstrip('\r\n').split('\t')
-            sid=row[0]
-            if sid not in need:continue
-            if len(row)<4 or row[1]!=lang or hashlib.sha256(row[2].encode()).hexdigest()!=need[sid]:continue
-            credits[sid]=row[3]
-        note(f'{lang} matched {len(credits)} of {len(need)}. Missing IDs {sorted(set(need)-set(credits))[:20]}. Unknown authors {sum(v in ["","\\N"] for v in credits.values())}')
-    else:note(lang+' unavailable')
+if __name__ == '__main__':
+    data = verify([line.split() for line in sys.stdin])
+    if '--notices' in sys.argv:
+        encoded = base64.b64encode(zlib.compress(data)).decode()
+        print('::notice::sha '+hashlib.sha256(data).hexdigest())
+        for i in range(0,len(encoded),2500):
+            print(f'::notice::chunk {i} '+encoded[i:i+2500])
+    else:
+        sys.stdout.buffer.write(data)
