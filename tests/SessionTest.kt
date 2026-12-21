@@ -13,5 +13,8 @@ fun main() {
  check(Session.grade("",listOf("okno"),false)==Result.WRONG)
  check(Session.grade("ventanna",listOf("ventana"),true)==Result.PARTIAL)
  check(Session.grade("gato",listOf("perro"),true)==Result.WRONG)
- println("13 session checks passed")
+ check(Session.grade("Vítej doma",listOf("Vítej, doma!"),false)==Result.CORRECT)
+ check(Session.match("3.14") != Session.match("314"))
+ check(Session.match("can't") != Session.match("cant"))
+ println("16 session checks passed")
 }

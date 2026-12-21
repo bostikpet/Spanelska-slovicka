@@ -23,7 +23,7 @@ object Session {
                 .shuffled(random).sortedWith(compareBy({ it.progress!!.stage }, { it.progress!!.due }))
             if (practice) return known
             val fresh = pool.filter { it.progress == null }.shuffled(random).sortedBy {
-                if (it.prompt in everyday) -1 else (it.prompt.length - targetLength).coerceAtLeast(0)
+                if (!it.id.startsWith("pack_") && it.prompt in everyday) -1 else (it.prompt.length - targetLength).coerceAtLeast(0)
             }
             val dueSlots = limit * 4 / 5
             return known.take(dueSlots) + fresh.take(limit - dueSlots) + known.drop(dueSlots) + fresh.drop(limit - dueSlots)
@@ -59,6 +59,8 @@ object Session {
     private val spaces = Regex("\\s+")
     private val marks = Regex("\\p{M}+")
     fun normalize(s: String) = Normalizer.normalize(s.trim().lowercase(Locale.ROOT).replace(spaces, " "), Normalizer.Form.NFC)
+    private val punctuation = Regex("""[¡¿!?…。，、！？]+|(?<![0-9])[.,;:]+|[.,;:]+(?![0-9])""")
+    fun match(s: String) = normalize(s.replace(punctuation, " "))
     fun fold(s: String) = normalize(s).split('ñ').joinToString("ñ") {
         Normalizer.normalize(it, Normalizer.Form.NFD).replace(marks, "")
     }
@@ -81,9 +83,9 @@ object Session {
     private val articlesMap = mapOf("un" to "el", "una" to "la", "unos" to "los", "unas" to "las",
         "el" to "el", "la" to "la", "los" to "los", "las" to "las")
     fun grade(input: String, answers: List<String>, spanish: Boolean, articles: Map<String,String> = emptyMap()): Result {
-        val value = normalize(input)
+        val value = match(input)
         if (value.isBlank()) return Result.WRONG
-        val valid = answers.map(::normalize).toSet()
+        val valid = answers.map(::match).toSet()
         if (value in valid) return Result.CORRECT
         val article = if (spanish) articlesMap[value.substringBefore(' ')] else null
         val bare = if (article != null) value.substringAfter(' ', "") else value
