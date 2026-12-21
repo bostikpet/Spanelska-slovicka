@@ -55,18 +55,22 @@ class MainActivity : Activity() {
     private var preparing: AlertDialog? = null
 
     // Build the offline indexes off the UI thread, before replacing any existing test.
-    private fun withChoices(mode: String, source: String, direction: String, ready: () -> Unit) {
-        if (mode!="choice") return ready()
+    private fun withChoices(mode: String, source: String, direction: String, practice: Boolean? = null,
+                            ready: (ActiveTest?) -> Unit) {
+        if (mode!="choice" && practice==null) return ready(null)
         if (preparing!=null) return
-        preparing = AlertDialog.Builder(this).setMessage("Připravuji možnosti…").setCancelable(false).show()
+        preparing = AlertDialog.Builder(this).setMessage("Připravuji test…").setCancelable(false).show()
         Thread {
-            val result = runCatching { store.prepareChoices(source,direction) }
+            val result = runCatching {
+                if (mode=="choice") store.prepareChoices(source,direction)
+                practice?.let { store.plan(direction,mode,day(),it) }
+            }
             runOnUiThread {
                 preparing?.dismiss()
                 preparing = null
                 if (isDestroyed || isFinishing) store.close()
-                else if (result.isSuccess) ready()
-                else notice("Nepodařilo se připravit možnosti. Zkus ruční psaní.")
+                else if (result.isSuccess) ready(result.getOrNull())
+                else notice("Nepodařilo se připravit test.")
             }
         }.start()
     }
@@ -206,8 +210,8 @@ class MainActivity : Activity() {
                 lessons(book, profile)
                 return
             }
-            fun start() = withChoices(mode,source,profile.getString("direction")) {
-                if (store.start(profile.getString("direction"), mode, day(), practice) != null) questionScreen()
+            fun start() = withChoices(mode,source,profile.getString("direction"),practice) { plan ->
+                if (store.install(plan) != null) questionScreen()
                 else notice(if (mode=="choice") "Chybí další vhodné trojice. Zkus ruční psaní." else if(practice) "V tomto režimu zatím nejsou žádná známá slovíčka." else "Dnes už není co opakovat.")
             }
             if (active != null && active.position < active.ids.size)
@@ -435,7 +439,7 @@ class MainActivity : Activity() {
         if (foreignAnswer) label(q.prompt,promptSize)
         else panel.addView(ui.spokenRow(q.prompt,promptSize,ink) { play(q.prompt,language) })
         fun submit(result: Result, given: String? = null) {
-            if (!store.answer(a,result,day())) return
+            if (!store.answer(a,result,day(),given)) return
             screen(language = language)
             val green = color("#17603F","#98E8BA")
             val red = color("#A12736","#FFA4AD")
@@ -443,7 +447,8 @@ class MainActivity : Activity() {
             when(result) {
                 Result.CORRECT -> label("Správně!",26f,green)
                 Result.PARTIAL -> label("Částečně správně",26f,ochre)
-                Result.WRONG -> label("Nesprávně",26f,red)
+                Result.WRONG -> label(if (!a.practice && store.confusion(q.id,a.mode)==given?.let(Session::match) && given!=null)
+                    "Opakovaná záměna" else "Nesprávně",26f,red)
                 Result.UNKNOWN -> label("Nevím · k opakování",26f,ochre)
             }
             if (foreignAnswer) label(q.prompt,26f)
@@ -464,6 +469,7 @@ class MainActivity : Activity() {
         } else {
             if (a.mode=="choice") label("Pro tuto starší otázku chybí podobné možnosti. Napiš překlad.",16f)
             val input = ui.input().apply {
+                filters = arrayOf(android.text.InputFilter.LengthFilter(4096))
                 hint = if (!foreignAnswer) "Napiš česky" else if (language.adverb.isNotBlank())
                     "Napiš ${language.adverb}" else "Odpověď · ${language.name}"
                 setSingleLine(true)

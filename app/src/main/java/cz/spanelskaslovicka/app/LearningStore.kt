@@ -9,17 +9,24 @@ import org.json.JSONArray
 
 data class Question(val id: String, val prompt: String, val answers: List<String>, val options: List<String>, val correctIndex: Int, val direction: String)
 data class ActiveTest(val direction: String, val mode: String, val ids: List<String>, val position: Int, val results: List<String>, val practice: Boolean)
-class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLiteOpenHelper(context, dbName, null, 2) {
+class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLiteOpenHelper(context, dbName, null, 3) {
     private val app = context.applicationContext
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE progress(qid TEXT NOT NULL, mode TEXT NOT NULL, stage INTEGER NOT NULL, due INTEGER NOT NULL, last_day INTEGER, PRIMARY KEY(qid,mode))")
         db.execSQL("CREATE TABLE active(id INTEGER PRIMARY KEY CHECK(id=1), direction TEXT NOT NULL, mode TEXT NOT NULL, ids TEXT NOT NULL, position INTEGER NOT NULL, results TEXT NOT NULL)")
         db.execSQL("CREATE TABLE history(id INTEGER PRIMARY KEY AUTOINCREMENT, qid TEXT NOT NULL, mode TEXT NOT NULL, result TEXT NOT NULL, day INTEGER NOT NULL)")
         migrateProfile(db)
+        migrateAttempts(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) migrateProfile(db)
+        if (oldVersion < 3) migrateAttempts(db)
+    }
+
+    private fun migrateAttempts(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE history ADD COLUMN given TEXT")
+        db.execSQL("CREATE INDEX history_attempts ON history(mode,qid,id)")
     }
 
     private fun migrateProfile(db: SQLiteDatabase) {
@@ -113,7 +120,7 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
         }
         if (!choices) return q
         val accepted = if (source=="fiesta_1") q.answers.flatMap(::forms) else q.answers
-        val options = index(source,q.direction=="cs-es").select(source,q.prompt,original ?: q.answers.first(),accepted)
+        val options = index(source,q.direction=="cs-es").select(source,q.prompt,original ?: q.answers.first(),accepted,confusion(id,"choice"))
         if (options.isEmpty()) return q
         val (buttons, correct) = Session.choices(options,0)
         return q.copy(options=buttons,correctIndex=correct)
@@ -146,7 +153,59 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
         return a.ids.size - ids.size
     }
 
-    fun start(direction: String, mode: String, day: Long, practice: Boolean = false): ActiveTest? {
+    // Two matching mistakes since the last success. Never inject untrusted typed text
+    // into the buttons: only promote a candidate already accepted by Distractors.
+    internal fun confusion(id: String, mode: String): String? {
+        val seen = hashSetOf<String>()
+        readableDatabase.rawQuery("SELECT result,given FROM history WHERE mode=? AND qid=? AND practice=0 ORDER BY id DESC LIMIT 6",
+            arrayOf(mode,id)).use { rows ->
+            while (rows.moveToNext()) {
+                val result = rows.getString(0)
+                if (result=="CORRECT") break
+                if (result!="WRONG" || rows.isNull(1)) continue
+                val value = Session.match(rows.getString(1))
+                if (value.isNotEmpty() && !seen.add(value)) return value
+            }
+        }
+        return null
+    }
+
+    private fun signals(candidates: List<Candidate>, mode: String): Pair<Map<String,List<Result>>,Map<String,Int>> {
+        val directions = candidates.filter { it.progress!=null }.associate { it.id to it.direction }
+        val recent = mutableMapOf<String,MutableList<Result>>()
+        val priority = mutableMapOf<String,Int>()
+        if (directions.isEmpty()) return recent to priority
+        readableDatabase.rawQuery("SELECT qid,result FROM history WHERE mode=? AND practice=0 ORDER BY id DESC",arrayOf(mode)).use { c ->
+            while (c.moveToNext()) {
+                val id = c.getString(0)
+                val dir = directions[id] ?: continue
+                val scores = recent.getOrPut(dir) { mutableListOf() }
+                val result = Result.valueOf(c.getString(1))
+                if (scores.size<60) scores.add(result)
+                if (id !in priority) priority[id] = when (result) {
+                    Result.CORRECT -> 0
+                    Result.PARTIAL -> 1
+                    Result.UNKNOWN -> 2
+                    Result.WRONG -> if (confusion(id,mode)!=null) 4 else 3
+                }
+                if (priority.size==directions.size && recent.values.all { it.size>=60 }) break
+            }
+        }
+        return recent to priority
+    }
+
+    // All displayed alternatives belong to the same test identity, even with
+    // unrelated SQLite IDs for the reverse direction.
+    internal fun expressions(id: String): List<String> {
+        val q = lookup(id,false) ?: return emptyList()
+        val values = listOf(q.prompt)+q.answers
+        return if (id.startsWith("fiesta_1:")) values.flatMap(::forms) else values
+    }
+
+    fun start(direction: String, mode: String, day: Long, practice: Boolean = false): ActiveTest? =
+        install(plan(direction,mode,day,practice))
+
+    internal fun plan(direction: String, mode: String, day: Long, practice: Boolean): ActiveTest? {
         require(direction in Session.directions && mode in Session.modes)
         val progress = mutableMapOf<String,Progress>()
         readableDatabase.rawQuery("SELECT qid,stage,due,last_day FROM progress WHERE mode=?",arrayOf(mode)).use { c ->
@@ -165,16 +224,23 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
                 candidates.add(Candidate(id, progress[id], c.getString(1), c.getString(2)))
             }
         }
-        val ids = Session.select(candidates, day, direction=direction, practice=practice) { id ->
+        val (recent,priority) = signals(candidates,mode)
+        val ids = Session.select(candidates, day, direction=direction, practice=practice,
+            recent=recent,priority=priority,expressions=::expressions) { id ->
             mode!="choice" || lookup(id)?.options?.size==3
         }
         if (ids.isEmpty()) return null
+        return ActiveTest(direction,mode,ids,0,emptyList(),practice)
+    }
+
+    internal fun install(plan: ActiveTest?): ActiveTest? {
+        if (plan==null) return null
         writableDatabase.execSQL("INSERT OR REPLACE INTO active VALUES(1,?,?,?,?,?,?)",
-            arrayOf(direction,mode,JSONArray(ids).toString(),0,"[]",if(practice) 1 else 0))
+            arrayOf(plan.direction,plan.mode,JSONArray(plan.ids).toString(),0,"[]",if(plan.practice) 1 else 0))
         return active()
     }
 
-    fun answer(expected: ActiveTest, result: Result, day: Long): Boolean {
+    fun answer(expected: ActiveTest, result: Result, day: Long, given: String? = null): Boolean {
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -191,8 +257,9 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
                 db.execSQL("INSERT OR REPLACE INTO progress VALUES(?,?,?,?,?)",
                     arrayOf(id,a.mode,next.stage,next.due,next.lastAdvance))
             }
-            db.execSQL("INSERT INTO history(qid,mode,result,day,practice) VALUES(?,?,?,?,?)",
-                arrayOf(id,a.mode,result.name,day,if(a.practice) 1 else 0))
+            val mistake = if (result==Result.WRONG || result==Result.PARTIAL) given else null
+            db.execSQL("INSERT INTO history(qid,mode,result,day,practice,given) VALUES(?,?,?,?,?,?)",
+                arrayOf(id,a.mode,result.name,day,if(a.practice) 1 else 0,mistake))
             db.execSQL("UPDATE active SET position=?,results=? WHERE id=1",arrayOf(a.position+1,JSONArray(a.results+result.name).toString()))
             db.setTransactionSuccessful()
             return true

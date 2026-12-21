@@ -41,7 +41,7 @@ internal data class Grammar(val person: Int?, val tense: String?, val negative: 
 
 internal object Adaptive {
     private val clauses = Regex("[,;:，；]|[.!?]\\s")
-    private val joiners = setOf("protože","když","aby","pokud","který","že","aunque","porque","cuando","mientras","porque","because","although","while","unless")
+    private val joiners = setOf("protože","když","aby","pokud","který","že","aunque","porque","cuando","mientras","because","although","while","unless")
     private val quotes = Regex("[“”„«»\"]")
     fun identity(text: String) = Session.match(text.replace('’','\'').replace('‑','-').replace(quotes,""))
 

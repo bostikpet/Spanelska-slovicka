@@ -28,7 +28,7 @@
     "PR 5 merged c082686: Android CI 50653697883 passed including emulator API 30, all six modes, rollback, v1/v2, isolated database transfer and process restart. Guard 50653697906 passed.",
     "Production CI 50654420027 and guard 50654420038 passed on main. API 30 offline upgrade over original signed v0.6.0 retained profile and test progress. Verified public APK checksum, signatures v1/v2/v3, previous certificate, dictionary bytes and tag after download."
   ],
-  "next": "Wire SQLite history, pair exclusion and backup migration",
+  "next": "Verify CI, v0.9.1 signed upgrade and release",
   "phase": 6,
   "status": "0.9.2 candidate",
   "release": {
@@ -116,6 +116,7 @@
     "pack_en_reader cs-en 0/6"
   ],
   "adaptive092": [
-    "JVM adaptive ranking, grammar and duplicate checks passed, 366-day simulation gave nine advances"
+    "JVM adaptive ranking, grammar and duplicate checks passed, 366-day simulation gave nine advances",
+    "SDK 35 compiled SQLite v3 migration, backup compatibility and Android tests for 5 sources"
   ]
 }
