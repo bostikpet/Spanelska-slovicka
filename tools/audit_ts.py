@@ -40,7 +40,7 @@ def verify(index):
             grouped = defaultdict(list)
             for sid, author in authors.items():
                 grouped['CC0' if sid in cc0 else 'CC BY 2.0 FR',author].append(sid)
-            print("::notice::", language,len(authors),'CC0',len(cc0),'contributors',len(set(authors.values())),file=sys.stderr)
+            print(language,len(authors),'CC0',len(cc0),'contributors',len(set(authors.values())),file=sys.stderr)
             credits.append('\n'+label)
             for (license, author), ids in sorted(grouped.items()):
                 credits.append(f'{author} ({license}) — '+', '.join(map(str,sorted(ids))))
@@ -51,7 +51,7 @@ if __name__ == '__main__':
     if '--notices' in sys.argv:
         encoded = base64.b64encode(zlib.compress(data)).decode()
         print('::notice::sha '+hashlib.sha256(data).hexdigest())
-        for i in range(0,len(encoded),6000):
-            print(f'::notice::chunk {i} '+encoded[i:i+6000])
+        for i in range(0,len(encoded),4000):
+            print(f'::notice::chunk {i} '+encoded[i:i+4000])
     else:
         sys.stdout.buffer.write(data)
