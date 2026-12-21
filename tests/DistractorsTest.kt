@@ -1,0 +1,46 @@
+package cz.spanelskaslovicka.app
+
+fun main() {
+    val rows = generateSequence(::readLine).map { it.split('\t') }.toList()
+    check(rows.map { it[1] }.distinct().size==5)
+    for ((language, pairs) in rows.groupBy { it[0] }) for (reverse in listOf(false,true)) {
+        val target = if (reverse) language else "cs"
+        val index = Distractors(target)
+        val a = if (reverse) 2 else 3
+        val p = 5-a
+        for (r in pairs) index.add(r[1],r[p],r[a],r[a+2].split(',').filter { it.isNotBlank() },r[6].toIntOrNull())
+        val known = pairs.groupBy({Session.match(it[p])},{Session.match(it[a])})
+        for ((source,entries) in pairs.groupBy { it[1] }) {
+            var skipped = 0
+            val sample = entries.filterIndexed { i,r -> i%maxOf(1,entries.size/150)==0 || r[2]=="Créeme." }
+            for ((i,r) in sample.withIndex()) {
+                val answers = known.getValue(Session.match(r[p]))
+                val selected = index.select(source,r[p],r[a],answers)
+                if (r[2]=="Créeme.") {
+                    check(selected.size==3 && selected.all { it.length<=11 && it.last() in ".!" })
+                    println("${r[p]} → $selected")
+                }
+                if (selected.isEmpty()) { skipped++; continue }
+                check(selected.size==3 && selected.first()==r[a])
+                check(selected.map(Session::match).distinct().size==3)
+                check(selected.drop(1).none { Session.match(it) in answers })
+                check(selected.all { kotlin.math.abs(it.length-r[a].length)<=maxOf(4,minOf(it.length,r[a].length)*2/3) })
+                if (i<3) {
+                    check(selected==index.select(source,r[p],r[a],answers))
+                    println("${r[p]} → $selected")
+                }
+            }
+            println("$source → $target: ${sample.size-skipped}/${sample.size}")
+            check(skipped*10<=sample.size)
+        }
+    }
+    val tiny = Distractors("cs")
+    tiny.add("s","x","Jdi.")
+    tiny.add("s","y","Běž.")
+    tiny.add("other","x","Běž.")
+    tiny.add("s","z","Něco zcela mimo přijatelný rozsah.")
+    tiny.add("s","a","Stůj.")
+    check(tiny.select("s","x","Jdi.",listOf("Jdi.")).isEmpty())
+    tiny.add("s","b","Pojď.")
+    check(tiny.select("s","x","Jdi.",listOf("Jdi.")).toSet()==setOf("Jdi.","Stůj.","Pojď."))
+}

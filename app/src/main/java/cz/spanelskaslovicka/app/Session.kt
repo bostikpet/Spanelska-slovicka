@@ -14,7 +14,8 @@ object Session {
         "jíst pít chtít mít jít dělat mluvit koupit spát rodina přítel škola město").split(" ").toSet()
 
     fun select(items: List<Candidate>, day: Long, random: Random = Random.Default,
-               direction: String = "mixed", practice: Boolean = false): List<String> {
+               direction: String = "mixed", practice: Boolean = false,
+               eligible: (String) -> Boolean = { true }): List<String> {
         require(direction in directions)
         val unique = items.filter { direction == "mixed" || it.direction == direction }.distinctBy { it.id }
         val targetLength = 6 + (unique.mapNotNull { it.progress?.stage }.average().takeIf { it.isFinite() } ?: 0.0).toInt() * 2
@@ -40,7 +41,7 @@ object Session {
                     val next = items.next()
                     val prompt = if (next.prompt.isBlank()) next.id else normalize(next.prompt)
                     val entry = next.id.replace(":cs-es:",":").replace(":es-cs:",":")
-                    if (entry in entries || prompt in prompts) continue
+                    if (entry in entries || prompt in prompts || !eligible(next.id)) continue
                     entries.add(entry)
                     prompts.add(prompt)
                     result.add(next.id)

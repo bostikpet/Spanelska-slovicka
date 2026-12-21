@@ -43,7 +43,7 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
     }
 
     private var catalog: Books? = null
-    internal fun invalidateBooks() { catalog = null }
+    internal fun invalidateBooks() { catalog = null; indexes.clear() }
     internal val books: Books get() = catalog ?: Books(app.assets, profile().optJSONArray("packages") ?: JSONArray())
         .also { catalog = it }
 
@@ -56,6 +56,7 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
         try {
             db.execSQL("UPDATE profile SET data=? WHERE id=1", arrayOf(profile.toString()))
             if (replacement != null) {
+                indexes.clear()
                 catalog = replacement
                 reconcile()
             }
@@ -74,15 +75,48 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
     override fun close() { super.close(); lexicon.close() }
 
     private fun strings(s: String): List<String> = JSONArray(s).let { a -> List(a.length()) { a.getString(it) } }
-    fun lookup(id: String): Question? = if (':' in id)
-        books[id.substringBefore(':')]?.lookup(id)
-    else dictionary.rawQuery(
-        "SELECT id,prompt,answers,options,correct_index,direction FROM questions WHERE id=?",arrayOf(id)
-    ).use { c ->
-        if (!c.moveToFirst()) null else {
-            val (options, correct) = Session.choices(strings(c.getString(3)), c.getInt(4))
-            Question(c.getString(0), c.getString(1), strings(c.getString(2)), options, correct, c.getString(5))
+    private val indexes = mutableMapOf<Pair<String,Boolean>,Distractors>()
+
+    internal fun prepareChoices(source: String, direction: String) {
+        if (direction!="cs-es") index(source,false)
+        if (direction!="es-cs") index(source,true)
+    }
+
+    private fun index(source: String, reverse: Boolean): Distractors {
+        val lang = books.language(source).id
+        if (indexes.keys.firstOrNull()?.first != lang) indexes.clear()
+        return indexes.getOrPut(lang to reverse) {
+            val result = Distractors(if (reverse) lang else "cs")
+            if (lang == books.language("general").id) {
+                val pos = mutableMapOf<String,List<String>>()
+                dictionary.rawQuery("SELECT es,cs,es_pos,cs_pos FROM vocabulary ORDER BY id",null).use { c ->
+                    while (c.moveToNext()) {
+                        val tags = c.getString(if (reverse) 2 else 3) ?: "[]"
+                        result.add("general",c.getString(if (reverse) 1 else 0),
+                            c.getString(if (reverse) 0 else 1),pos.getOrPut(tags) { strings(tags) })
+                    }
+                }
+            }
+            for (key in books.titles.keys) if (books.language(key).id==lang) books[key]?.index(result,reverse)
+            result
         }
+    }
+
+    fun lookup(id: String, choices: Boolean = true): Question? {
+        val source = id.substringBefore(':',"general")
+        var original: String? = null
+        val q = if (':' in id) books[source]?.lookup(id) ?: return null
+        else dictionary.rawQuery("SELECT prompt,answers,direction,options,correct_index FROM questions WHERE id=?",arrayOf(id)).use { c ->
+            if (!c.moveToFirst()) return null
+            if (choices) original = strings(c.getString(3))[c.getInt(4)]
+            Question(id,c.getString(0),strings(c.getString(1)),emptyList(),-1,c.getString(2))
+        }
+        if (!choices) return q
+        val accepted = if (source=="fiesta_1") q.answers.flatMap(::forms) else q.answers
+        val options = index(source,q.direction=="cs-es").select(source,q.prompt,original ?: q.answers.first(),accepted)
+        if (options.isEmpty()) return q
+        val (buttons, correct) = Session.choices(options,0)
+        return q.copy(options=buttons,correctIndex=correct)
     }
 
     fun grade(q: Question, input: String): Result {
@@ -106,7 +140,7 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
     // Keep historical IDs even when the current asset no longer contains a question.
     fun reconcile(): Int {
         val a = active() ?: return 0
-        val ids = a.ids.take(a.position) + a.ids.drop(a.position).filter { lookup(it) != null }
+        val ids = a.ids.take(a.position) + a.ids.drop(a.position).filter { lookup(it,false) != null }
         if (ids.isEmpty()) writableDatabase.delete("active", null, null)
         else if (ids.size != a.ids.size) writableDatabase.execSQL("UPDATE active SET ids=?", arrayOf(JSONArray(ids).toString()))
         return a.ids.size - ids.size
@@ -131,7 +165,9 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
                 candidates.add(Candidate(id, progress[id], c.getString(1), c.getString(2)))
             }
         }
-        val ids = Session.select(candidates, day, direction=direction, practice=practice)
+        val ids = Session.select(candidates, day, direction=direction, practice=practice) { id ->
+            mode!="choice" || lookup(id)?.options?.size==3
+        }
         if (ids.isEmpty()) return null
         writableDatabase.execSQL("INSERT OR REPLACE INTO active VALUES(1,?,?,?,?,?,?)",
             arrayOf(direction,mode,JSONArray(ids).toString(),0,"[]",if(practice) 1 else 0))
@@ -199,7 +235,7 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
     }
     fun retry(a: ActiveTest): Boolean {
         require(a.position==a.ids.size)
-        val ids=a.ids.zip(a.results).filter { it.second!="CORRECT" && lookup(it.first)!=null }.map { it.first }
+        val ids=a.ids.zip(a.results).filter { it.second!="CORRECT" && lookup(it.first,false)!=null }.map { it.first }
         if(ids.isEmpty()) return false
         writableDatabase.execSQL("UPDATE active SET practice=1,ids=?,position=0,results='[]' WHERE id=1",arrayOf(JSONArray(ids).toString()))
         return true

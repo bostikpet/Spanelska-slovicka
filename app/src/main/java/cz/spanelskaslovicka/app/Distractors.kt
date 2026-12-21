@@ -1,0 +1,141 @@
+package cz.spanelskaslovicka.app
+
+import kotlin.math.abs
+
+/** One immutable-data index per language and answer direction. No inference of new translations. */
+internal class Distractors(private val language: String) {
+    private val tags = hashMapOf<String,MutableSet<String>>()
+    private val byPrompt = hashMapOf<String,MutableSet<String>>()
+    private val byAnswer = hashMapOf<String,MutableSet<String>>()
+    private val sources = hashMapOf<String,MutableMap<String,Entry>>()
+    private val buckets = hashMapOf<String,Map<Int,List<Entry>>>()
+    private val command = when (language) {
+        "cs" -> Regex("^(?:ne)?(?:[a-záčďéěíňóřšťúůýž]+(?:ej|uj|něte|ujte|ejte|ni)|pojď|běž|věř|dej|buď|řekni|piš|čti|polib|vezmi|stůj|slyš|ukaž|drž|mluv|jdi|sedni|čekej|zavři|otevři|pomoz)(?=\\s|$)")
+        "es" -> Regex("^(?:[a-záéíóúñ]+(?:me|nos|te|lo|la)|ven|ve|haz|sé|mira|oye|ten|di|dime|sal|pon|vamos)(?=\\s|$)")
+        "en" -> Regex("^(?:please|go|come|give|listen|look|tell|stop|wait|help|take|let|do|don't|believe)(?=\\s|$)")
+        else -> null
+    }
+    private val functionWords = when(language) {
+        "cs" -> setOf("mi","mě","si","se","ti","ho","to","je","jsem","jsi","jsme","v","na","do","z","s")
+        "es" -> setOf("el","la","los","las","un","una","se","me","te","lo","le","de","a","en","es","hay")
+        "en" -> setOf("a","an","the","i","you","he","she","we","it","to","is","are","my","me","do")
+        else -> emptySet()
+    }
+    private fun key(value: String): String {
+        val normalized = Session.match(value)
+        return if (language=="es") normalized.replace(article,"") else normalized
+    }
+    private val article = Regex("^(?:el|la|los|las|un|una|unos|unas) +")
+    private inner class Entry(val text: String, val id: String) {
+        val pos get() = tags[id].orEmpty()
+        var lesson: Int? = null
+        val tokens = Session.match(text).split(' ')
+        val size = text.trim().length
+        val type = when {
+            text.any { it in "¿?？؟" } -> 1
+            command?.containsMatchIn(id)==true -> 2
+            text.any { it in "¡!！" } -> 3
+            text.lastOrNull() in listOf('.','。','…') -> 4
+            else -> 0
+        }
+        val pattern = tokens.map { if(it in functionWords) it else "_" }
+        val ending get() = when (language) {
+            "es" -> if (id.endsWith("ar") || id.endsWith("er") || id.endsWith("ir")) "inf" else ""
+            "cs" -> if (id.endsWith("t") && "v" in pos) "inf" else ""
+            else -> ""
+        }
+    }
+
+    fun link(prompt: String, answer: String) {
+        connect(Session.match(prompt),key(answer))
+    }
+
+    private fun connect(p: String, id: String) {
+        if (id.isBlank() || p.isBlank()) return
+        byPrompt.getOrPut(p) { hashSetOf() }.add(id)
+        byAnswer.getOrPut(id) { hashSetOf() }.add(p)
+    }
+
+    fun add(source: String, prompt: String, answer: String, pos: Collection<String> = emptyList(), lesson: Int? = null) {
+        val id = key(answer)
+        if (id.isBlank()) return
+        connect(Session.match(prompt),id)
+        buckets.remove(source)
+        val entry = sources.getOrPut(source) { linkedMapOf() }.getOrPut(id) { Entry(answer,id) }
+        if (pos.isNotEmpty()) tags.getOrPut(id) { hashSetOf() }.addAll(pos)
+        if (lesson != null) entry.lesson = lesson
+    }
+
+    private fun score(a: Entry, b: Entry): Int {
+        val n = a.tokens.size
+        val gap = abs(n-b.tokens.size)
+        val length = abs(a.size-b.size)
+        // Never stretch a word into a clause or pair a short sentence with a paragraph.
+        if (gap > maxOf(1,n/3) || length > maxOf(4,minOf(a.size,b.size)*2/3)) return Int.MAX_VALUE
+        val kind = when {
+            a.type==b.type -> 0
+            a.type==1 || b.type==1 -> 3
+            a.type==0 || b.type==0 -> 2
+            else -> 1
+        }
+        val pos = when {
+            a.pos.isEmpty() || b.pos.any { it in a.pos } -> 0
+            b.pos.isEmpty() -> 1
+            else -> 2
+        }
+        val tier = when {
+            kind==0 && pos==0 && gap==0 && length<=maxOf(2,a.size/4) -> 0
+            kind==0 && pos<=1 && gap<=1 -> 1
+            kind<=1 && pos<=1 -> 2
+            else -> 3
+        }
+        var cost = tier*1000 + kind*100 + pos*80 + gap*48 + length*100/maxOf(a.size,4)
+        if (a.ending.isNotEmpty() && a.ending!=b.ending) cost += 75
+        if (a.pattern==b.pattern) cost -= 24
+        if (a.lesson!=null && a.lesson==b.lesson) cost -= 12
+        if (n>1 && a.tokens.any { it in b.tokens }) cost -= 15
+        if (a.id.length>=2 && b.id.regionMatches(b.id.length-2,a.id,a.id.length-2,2)) cost -= 5
+        return cost
+    }
+
+    /** Order is stable. Session.choices separately randomizes the button positions. */
+    fun select(source: String, prompt: String, correct: String, accepted: Collection<String>): List<String> {
+        val pool = sources[source] ?: return emptyList()
+        val target = pool[key(correct)]?.takeIf { it.text==correct } ?: Entry(correct,key(correct))
+        val blocked = accepted.mapTo(hashSetOf(),::key)
+        blocked.add(target.id)
+        blocked.addAll(byPrompt[Session.match(prompt)].orEmpty())
+        fun excludeRelated(id: String) {
+            for (p in byAnswer[id].orEmpty()) blocked.addAll(byPrompt[p].orEmpty())
+        }
+        blocked.toList().forEach(::excludeRelated)
+        val groups = buckets.getOrPut(source) { pool.values.sortedBy { it.size }.groupBy { it.tokens.size } }
+        val count = target.tokens.size
+        val radius = maxOf(1,count/3)
+        val result = mutableListOf(correct)
+        repeat(2) {
+            var best: Entry? = null
+            var bestCost = Int.MAX_VALUE
+            for (distance in 0..radius) {
+                for (n in if (distance==0) listOf(count) else listOf(count-distance,count+distance)) {
+                    for (candidate in groups[n].orEmpty()) {
+                        if (candidate.size > target.size + maxOf(4,target.size*2/3)) break
+                        if (candidate.id in blocked) continue
+                        val cost = score(target,candidate)
+                        if (cost < bestCost || (cost==bestCost && cost!=Int.MAX_VALUE &&
+                            (candidate.id.hashCode() xor prompt.hashCode()) < (best!!.id.hashCode() xor prompt.hashCode()))) {
+                            best = candidate
+                            bestCost = cost
+                        }
+                    }
+                }
+                if (bestCost < 500) break
+            }
+            val winner = best ?: return emptyList()
+            result.add(winner.text)
+            blocked.add(winner.id)
+            excludeRelated(winner.id)
+        }
+        return result
+    }
+}

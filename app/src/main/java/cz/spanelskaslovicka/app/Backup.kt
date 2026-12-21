@@ -152,7 +152,7 @@ class Backup(private val store: LearningStore) {
                             val key = id.substringBefore(':')
                             val q = if (key.startsWith("pack_")) {
                                 activeBooks.getOrPut(key) { Book(key,imported.getValue(key),-1) }.lookup(id)
-                            } else store.lookup(id)
+                            } else store.lookup(id,false)
                             if (q != null) require(direction == "mixed" || q.direction == direction)
                             else require(!sameDictionary || j < results.length())
                         }

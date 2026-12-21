@@ -52,10 +52,29 @@ class MainActivity : Activity() {
 
     private var importDialog: AlertDialog? = null
 
+    private var preparing: AlertDialog? = null
+
+    // Build the offline indexes off the UI thread, before replacing any existing test.
+    private fun withChoices(mode: String, source: String, direction: String, ready: () -> Unit) {
+        if (mode!="choice") return ready()
+        if (preparing!=null) return
+        preparing = AlertDialog.Builder(this).setMessage("Připravuji možnosti…").setCancelable(false).show()
+        Thread {
+            val result = runCatching { store.prepareChoices(source,direction) }
+            runOnUiThread {
+                preparing?.dismiss()
+                preparing = null
+                if (isDestroyed || isFinishing) store.close()
+                else if (result.isSuccess) ready()
+                else notice("Nepodařilo se připravit možnosti. Zkus ruční psaní.")
+            }
+        }.start()
+    }
+
     override fun onDestroy() {
         importDialog?.dismiss()
         speech.close()
-        store.close()
+        if (preparing==null) store.close() else preparing?.dismiss()
         super.onDestroy()
     }
 
@@ -125,7 +144,10 @@ class MainActivity : Activity() {
         screen(name)
         if (store.reconcile() > 0) notice("Nedostupné otázky byly přeskočeny. Historie zůstala zachována.")
         val active = store.active()
-        if (active != null) ui.resume(active) { questionScreen() }
+        if (active != null) ui.resume(active) {
+            val key = active.ids.first().substringBefore(':',"general")
+            withChoices(active.mode,key,active.direction) { questionScreen() }
+        }
         val book = store.books.selected(profile)
         // Preserve the effective selection from a pre-0.8.1 profile on first use.
         if (!profile.has("direction")) {
@@ -184,9 +206,9 @@ class MainActivity : Activity() {
                 lessons(book, profile)
                 return
             }
-            fun start() {
+            fun start() = withChoices(mode,source,profile.getString("direction")) {
                 if (store.start(profile.getString("direction"), mode, day(), practice) != null) questionScreen()
-                else notice(if(practice) "V tomto režimu zatím nejsou žádná známá slovíčka." else "Dnes už není co opakovat.")
+                else notice(if (mode=="choice") "Chybí další vhodné trojice. Zkus ruční psaní." else if(practice) "V tomto režimu zatím nejsou žádná známá slovíčka." else "Dnes už není co opakovat.")
             }
             if (active != null && active.position < active.ids.size)
                 confirm("Ukončit rozpracovaný test?", "Dosavadní odpovědi zůstanou uložené.", "Zahájit nový") { start() }
@@ -401,7 +423,7 @@ class MainActivity : Activity() {
     private fun questionScreen() {
         val a = store.active() ?: run { home(); return }
         if(a.position==a.ids.size) { summary(a); return }
-        val q = store.lookup(a.ids[a.position]) ?: return home()
+        val q = store.lookup(a.ids[a.position],a.mode=="choice") ?: return home()
         val language = store.books.language(q.id.substringBefore(':',"general"))
         screen(language = language)
         val foreignAnswer = q.direction == "cs-es"
@@ -437,9 +459,10 @@ class MainActivity : Activity() {
             button("Domů") { home() }
             button("Nahlásit chybný překlad") { report(q) }
         }
-        if(a.mode=="choice") q.options.forEachIndexed { index,option ->
+        if(a.mode=="choice" && q.options.size==3) q.options.forEachIndexed { index,option ->
             button(option) { submit(if(index==q.correctIndex) Result.CORRECT else Result.WRONG,option) }
         } else {
+            if (a.mode=="choice") label("Pro tuto starší otázku chybí podobné možnosti. Napiš překlad.",16f)
             val input = ui.input().apply {
                 hint = if (!foreignAnswer) "Napiš česky" else if (language.adverb.isNotBlank())
                     "Napiš ${language.adverb}" else "Odpověď · ${language.name}"
@@ -471,7 +494,7 @@ class MainActivity : Activity() {
     }
     private fun summary(a: ActiveTest) {
         screen(); label(if (a.practice) "Procvičení dokončeno" else "Test dokončen",28f); label("Správně: ${a.results.count { it=="CORRECT" }} / ${a.ids.size}"); label("Částečně: ${a.results.count { it=="PARTIAL" }}")
-        a.ids.zip(a.results).filter { it.second!="CORRECT" }.forEach { (id,_) -> val q=store.lookup(id) ?: return@forEach; label("${q.prompt} — ${q.answers.joinToString(" / ")}",16f) }
+        a.ids.zip(a.results).filter { it.second!="CORRECT" }.forEach { (id,_) -> val q=store.lookup(id,false) ?: return@forEach; label("${q.prompt} — ${q.answers.joinToString(" / ")}",16f) }
         if(a.results.any { it!="CORRECT" }) button("Procvičit chyby") { if(store.retry(a)) questionScreen() }
         button("Domů") { store.finish(); home() }
     }
