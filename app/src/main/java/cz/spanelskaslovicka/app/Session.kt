@@ -30,11 +30,25 @@ object Session {
         }
         val groups = unique.groupBy { it.direction }.values
         if (groups.isEmpty()) return emptyList()
-        val quota = 20 / groups.size
-        val queues = groups.map { queue(it, quota) }
-        return (queues.flatMap { it.take(quota) } + queues.flatMap { it.drop(quota) })
-            .distinctBy { if (it.prompt.isBlank()) it.id else it.prompt.trim().lowercase(Locale.ROOT) }
-            .take(20).shuffled(random).map { it.id }
+        val queues = groups.shuffled(random).map { queue(it,20 / groups.size).iterator() }
+        val prompts = mutableSetOf<String>()
+        val entries = mutableSetOf<String>()
+        val result = mutableListOf<String>()
+        while (result.size < 20 && queues.any { it.hasNext() }) {
+            for (items in queues) {
+                while (items.hasNext() && result.size < 20) {
+                    val next = items.next()
+                    val prompt = if (next.prompt.isBlank()) next.id else normalize(next.prompt)
+                    val entry = next.id.replace(":cs-es:",":").replace(":es-cs:",":")
+                    if (entry in entries || prompt in prompts) continue
+                    entries.add(entry)
+                    prompts.add(prompt)
+                    result.add(next.id)
+                    break
+                }
+            }
+        }
+        return if (queues.size == 1) result.shuffled(random) else result
     }
 
     fun choices(options: List<String>, correct: Int, random: Random = Random.Default): Pair<List<String>, Int> {

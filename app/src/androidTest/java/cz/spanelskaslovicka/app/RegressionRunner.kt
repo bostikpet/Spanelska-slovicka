@@ -43,7 +43,7 @@ class RegressionRunner : Instrumentation() {
             val a = checkNotNull(source.start(dir, mode, day))
             check(a.ids.toSet().size == 20 && a.mode == mode)
             val actual = a.ids.map { checkNotNull(source.lookup(it)).direction }
-            check(if(dir=="mixed") actual.count { it=="es-cs" } == 10 else actual.all { it==dir })
+            check(if(dir=="mixed") actual.zipWithNext().all { it.first != it.second } else actual.all { it==dir })
             check(source.answer(a,Result.UNKNOWN,day))
             check(!source.answer(a,Result.UNKNOWN,day))
         }
@@ -113,11 +113,16 @@ class RegressionRunner : Instrumentation() {
         source.saveProfile(settings)
         check(book.selection(settings) == setOf(1,16))
         check(book.candidates("cs-es",setOf(16),emptyMap()).size == 51)
-        for ((dir,mode) in listOf("cs-es" to "write","cs-es" to "choice","es-cs" to "choice")) {
-            val allowed = book.candidates(dir,setOf(1,16),emptyMap()).map { it.id }.toSet()
+        for (mode in Session.modes) for (dir in Session.directions) {
+            val allowed = listOf("cs-es","es-cs").flatMap {
+                book.candidates(it,setOf(1,16),emptyMap())
+            }.map { it.id }.toSet()
             val test = checkNotNull(source.start(dir,mode,day))
             check(test.ids.size == 20 && test.ids.all { it in allowed })
             val questions = test.ids.map { checkNotNull(source.lookup(it)) }
+            check(test.ids.map { it.substringAfterLast(':') }.distinct().size == 20)
+            check(if (dir == "mixed") questions.zipWithNext().all { it.first.direction != it.second.direction }
+                  else questions.all { it.direction == dir })
             check(questions.map { it.prompt.lowercase() }.distinct().size == 20)
             for (question in questions) {
                 check(question.options.distinct().size == 3)
@@ -129,6 +134,10 @@ class RegressionRunner : Instrumentation() {
         val lesson = checkNotNull(source.lookup("fiesta_1:cs-es:fiesta1-0385eb85c6b509af"))
         check(source.grade(lesson,"lección") == Result.CORRECT)
         check("ver" in forms("ver (veo)") && "aplicarse" in forms("aplicar(se)"))
+        val reverse = checkNotNull(source.lookup("fiesta_1:es-cs:fiesta1-8bef5728526eb449"))
+        check(reverse.prompt=="el bar" && source.grade(reverse,"výčep") == Result.CORRECT)
+        check(listOf("ES → CZ","CZ → ES","výběr","psaní").all { it in source.statistics() })
+        settings.put("theme","dark").put("direction","mixed")
         val saved = source.active()
         source.saveProfile(settings.put("lessons:fiesta_1",JSONArray()))
         check(source.start("cs-es","write",day)==null && source.active()==saved)

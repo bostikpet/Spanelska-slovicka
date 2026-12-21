@@ -2,11 +2,8 @@ package cz.spanelskaslovicka.app
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.LocaleList
 import android.view.inputmethod.InputMethodManager
@@ -19,18 +16,24 @@ class MainActivity : Activity() {
     private val store by lazy { LearningStore(this) }
     private val backups by lazy { Backup(store) }
     private lateinit var panel: LinearLayout
-    private val night get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    private lateinit var ui: Azulejo
+    private var night = false
+    private val ink get() = ui.ink
     private fun color(light: String, dark: String) = Color.parseColor(if (night) dark else light)
-    private val accent get() = color("#126446", "#83DFB4")
-    private val ink get() = color("#172E27", "#EDF6F1")
-    private val paper get() = color("#F6F9F6", "#121B18")
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    private fun applyAppearance() {
+        night = when (store.profile().optString("theme","system")) {
+            "dark" -> true
+            "light" -> false
+            else -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        }
+        setTheme(if (night) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
+    }
     private fun day(): Long = Calendar.getInstance().let { (it.timeInMillis + it.get(Calendar.ZONE_OFFSET) + it.get(Calendar.DST_OFFSET)) / 86400000L }
     private var atHome = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!night) setTheme(android.R.style.Theme_Material_Light_NoActionBar)
+        applyAppearance()
         home()
     }
 
@@ -39,58 +42,18 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    private fun screen() {
-        window.statusBarColor = Color.rgb(19,63,49)
-        atHome = false
+    private fun screen(name: String? = null) {
+        atHome = name != null
         currentFocus?.let { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(it.windowToken,0) }
-        val pad = dp(20)
-        val side = maxOf(pad, (resources.displayMetrics.widthPixels - dp(580)) / 2)
-        panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(side,pad,side,pad)
-        }
-        setContentView(ScrollView(this).apply { setBackgroundColor(paper); addView(panel) })
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        setContentView(ScrollView(this).apply { addView(root) })
+        ui = Azulejo(this,root,night,name)
+        panel = ui.body
     }
 
-    private fun label(value: String, size: Float = 18f, tint: Int = ink) {
-        panel.addView(TextView(this).apply {
-            text = value
-            textSize = size
-            setTextColor(tint)
-            setPadding(0,dp(6),0,dp(6))
-            if (size >= 24f) setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
-        })
-    }
-
-    private fun shape(fill: Int) = GradientDrawable().apply {
-        cornerRadius = dp(15).toFloat()
-        setColor(fill)
-    }
-
-    private fun button(value: String, primary: Boolean = false, action: () -> Unit) {
-        val owner = panel
-        panel.addView(Button(this).apply {
-            text = value
-            isAllCaps = false
-            textSize = 17f
-            minHeight = dp(48)
-            setPadding(dp(14),dp(10),dp(14),dp(10))
-            elevation = 0f
-            setTextColor(if (primary) paper else ink)
-            background = android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf(0x3367AC88), shape(if (primary) accent else color("#E3EFE8","#233930")), null)
-            setOnClickListener { if (panel === owner) action() }
-        }, LinearLayout.LayoutParams(-1,-2).apply { setMargins(0,dp(4),0,dp(4)) })
-    }
-
-    private fun progress(a: ActiveTest) {
-        label("${if(a.practice) "Procvičení" else "Test"} · ${a.position} z ${a.ids.size} hotovo",16f,accent)
-        panel.addView(ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply {
-            max = a.ids.size
-            progress = a.position
-            progressTintList = ColorStateList.valueOf(accent)
-        })
-    }
+    private fun label(value: String, size: Float = 18f, tint: Int = ink) = ui.label(value,size,tint)
+    private fun button(value: String, primary: Boolean = false, action: () -> Unit) =
+        ui.button(value,primary,action)
 
     private fun notice(message: String) = Toast.makeText(this,message,Toast.LENGTH_LONG).show()
     private fun confirm(title: String, message: String, yes: String, action: () -> Unit) {
@@ -103,7 +66,7 @@ class MainActivity : Activity() {
         label("¡Hola!", 28f)
         label("Jak se jmenuješ?")
         val profile = store.profile()
-        val input = EditText(this).apply { hint = "Tvoje jméno"; setSingleLine(true); setText(profile.getString("name")) }
+        val input = ui.input().apply { hint = "Tvoje jméno"; setSingleLine(true); setText(profile.getString("name")) }
         panel.addView(input)
         button("Uložit", true) {
             val n = input.text.toString().trim()
@@ -138,13 +101,21 @@ class MainActivity : Activity() {
         val profile = store.profile()
         val name = profile.getString("name")
         if(name.isBlank()) { nameScreen(); return }
-        screen()
-        atHome = true
-        val ui = CeramicHome(this, panel, night, name)
+        screen(name)
         if (store.reconcile() > 0) notice("Nedostupné otázky byly přeskočeny. Historie zůstala zachována.")
         val active = store.active()
         if (active != null) ui.resume(active) { questionScreen() }
         val book = store.books.selected(profile)
+        // Preserve the effective selection from a pre-0.8.1 profile on first use.
+        if (!profile.has("direction")) {
+            val previous = profile.getString("mode")
+            val dir = when {
+                book == null -> profile.getString(previous)
+                previous == "write" -> "cs-es"
+                else -> profile.optString("bookDirection","es-cs")
+            }
+            store.saveProfile(profile.put("direction",dir))
+        }
         val sources = store.books.titles
         val source = book?.key ?: "general"
         ui.picker("Zdroj · ${sources[source]}  ▾") {
@@ -169,23 +140,17 @@ class MainActivity : Activity() {
             store.saveProfile(profile.put("mode",it))
             home()
         }
-        val preference = if (book == null) mode else "bookDirection"
-        fun direction() = if (book != null && mode == "write") "cs-es"
-            else profile.optString(preference,"es-cs")
-        val directions = listOf("es-cs" to "Španělština → čeština", "cs-es" to "Čeština → španělština")
-        ui.select("Směr překladu", R.drawable.ceramic_arrow_left_right, false,
-            when {
-                book == null -> directions + ("mixed" to "Oba směry")
-                mode == "write" -> directions.takeLast(1)
-                else -> directions
-            },direction()) { store.saveProfile(profile.put(preference,it)) }
+        val directions = listOf("es-cs" to "Španělština → čeština", "cs-es" to "Čeština → španělština",
+            "mixed" to "Oba směry")
+        ui.select("Směr překladu", R.drawable.ceramic_arrow_left_right, false, directions,
+            profile.getString("direction")) { store.saveProfile(profile.put("direction",it)) }
         fun begin(practice: Boolean) {
             if (book != null && book.selection(profile).isEmpty()) {
                 lessons(book, profile)
                 return
             }
             fun start() {
-                if (store.start(direction(), mode, day(), practice) != null) questionScreen()
+                if (store.start(profile.getString("direction"), mode, day(), practice) != null) questionScreen()
                 else notice(if(practice) "V tomto režimu zatím nejsou žádná známá slovíčka." else "Dnes už není co opakovat.")
             }
             if (active != null && active.position < active.ids.size)
@@ -196,13 +161,22 @@ class MainActivity : Activity() {
     }
     private fun dictionaryScreen() {
         screen(); label("Slovník",28f)
-        val input=EditText(this).apply { hint="Španělsky nebo česky"; setSingleLine(true) }; panel.addView(input)
+        val input=ui.input().apply { hint="Španělsky nebo česky"; setSingleLine(true) }; panel.addView(input)
         val results=TextView(this).apply { textSize=17f }
         button("Vyhledat") { results.text=store.lexicon.search(input.text.toString()).joinToString("\n\n").ifBlank { "Žádný výsledek" } }
         button("Domů") { home() }; results.setTextColor(ink); panel.addView(results)
     }
     private fun settingsScreen() {
-        screen(); label("Nastavení a výsledky",26f); label(store.statistics())
+        screen()
+        label("Nastavení a výsledky",26f)
+        val profile = store.profile()
+        ui.select("Vzhled", R.drawable.ceramic_settings, false,
+            listOf("system" to "Podle systému","light" to "Světlý","dark" to "Tmavý"),
+            profile.optString("theme","system")) {
+            store.saveProfile(profile.put("theme",it))
+            applyAppearance()
+            settingsScreen()
+        }
         button("Změnit jméno") { nameScreen() }
         button("Exportovat zálohu") { startActivityForResult(android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply { type="application/json"; addCategory(android.content.Intent.CATEGORY_OPENABLE); putExtra(android.content.Intent.EXTRA_TITLE,"spanelstina-zaloha.json") }, 41) }
         button("Obnovit zálohu") {
@@ -221,10 +195,12 @@ class MainActivity : Activity() {
         }
         button("Exportovat označené překlady") { startActivityForResult(android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply { type="application/json"; addCategory(android.content.Intent.CATEGORY_OPENABLE); putExtra(android.content.Intent.EXTRA_TITLE,"spanelstina-chyby.json") },43) }
         button("Domů") { home() }
+        label("Výsledky",24f)
+        label(store.statistics(),16f)
     }
     private fun report(q: Question) {
-        val input = EditText(this).apply { hint="Co je podle tebe špatně? (nepovinné)" }
-        android.app.AlertDialog.Builder(this).setTitle("Označit překlad").setView(input).setNegativeButton("Zrušit",null).setPositiveButton("Uložit") { _,_ ->
+        val input = ui.input().apply { hint="Co je podle tebe špatně? (nepovinné)" }
+        android.app.AlertDialog.Builder(this).setTitle("Nahlásit chybný překlad").setView(input).setNegativeButton("Zrušit",null).setPositiveButton("Uložit") { _,_ ->
             val profile = store.profile()
             val reports = profile.getJSONArray("reports")
             reports.put(org.json.JSONObject().put("time",System.currentTimeMillis()).put("id",q.id).put("prompt",q.prompt).put("answers",org.json.JSONArray(q.answers)).put("note",input.text.toString().take(1000)))
@@ -237,32 +213,61 @@ class MainActivity : Activity() {
         if(a.position==a.ids.size) { summary(a); return }
         val q = store.lookup(a.ids[a.position]) ?: return home()
         screen()
-        progress(a)
         val spanish = q.direction == "cs-es"
-        label(if (spanish) "Přelož do španělštiny" else "Přelož do češtiny", 16f, accent)
-        label("Otázka ${a.position+1} / ${a.ids.size}"); label(q.prompt,30f)
-        fun submit(result: Result) {
+        label(store.contextLabel(q),17f)
+        label(if (spanish) "Čeština → španělština" else "Španělština → čeština",16f)
+        label("Otázka ${a.position+1} / ${a.ids.size}",15f)
+        ui.meter(a.position+1,a.ids.size)
+        label(q.prompt,30f)
+        fun submit(result: Result, given: String? = null) {
             if (!store.answer(a,result,day())) return
             screen()
+            val green = color("#17603F","#98E8BA")
+            val red = color("#A12736","#FFA4AD")
+            val ochre = color("#805400","#FFD177")
             when(result) {
-                Result.CORRECT -> label("Správně!",26f,accent)
-                Result.PARTIAL -> label("Částečně správně",26f,color("#975000","#FFCD75"))
-                Result.WRONG -> label("Odpověď nerozpoznána",26f,color("#AE3438","#FFAAA7"))
-                Result.UNKNOWN -> label("Nevím · k opakování",26f)
+                Result.CORRECT -> label("Správně!",26f,green)
+                Result.PARTIAL -> label("Částečně správně",26f,ochre)
+                Result.WRONG -> label("Nesprávně",26f,red)
+                Result.UNKNOWN -> label("Nevím · k opakování",26f,ochre)
             }
-            label("Správná odpověď: ${q.answers.joinToString(" / ")}")
-            button("Označit překlad") { report(q) }; button("Pokračovat") { questionScreen() }; button("Domů") { home() }
+            label(q.prompt,26f)
+            if (given != null && result != Result.CORRECT)
+                label("Tvoje odpověď: $given",18f,if (result == Result.WRONG) red else ochre)
+            label("Správný překlad",16f,green)
+            label(q.answers.joinToString(" / "),23f,green)
+            button(if (a.position+1 == a.ids.size) "Dokončit test" else "Další otázka",true) { questionScreen() }
+            button("Domů") { home() }
+            button("Nahlásit chybný překlad") { report(q) }
         }
-        if(a.mode=="choice") q.options.forEachIndexed { index,option -> button(option) { submit(if(index==q.correctIndex) Result.CORRECT else Result.WRONG) } }
-        else {
-            val input = EditText(this).apply { hint = "Napiš překlad"
+        if(a.mode=="choice") q.options.forEachIndexed { index,option ->
+            button(option) { submit(if(index==q.correctIndex) Result.CORRECT else Result.WRONG,option) }
+        } else {
+            val input = ui.input().apply {
+                hint = if (spanish) "Napiš španělsky" else "Napiš česky"
                 setSingleLine(true)
+                imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
                 if (android.os.Build.VERSION.SDK_INT >= 24)
                     imeHintLocales = LocaleList(Locale.forLanguageTag(if (spanish) "es-ES" else "cs-CZ"))
-                 }; panel.addView(input)
-            button("Ověřit") { if(input.text.isNotBlank()) submit(store.grade(q,input.text.toString())) else input.error="Napiš odpověď nebo zvol Nevím" }
+            }
+            panel.addView(input)
+            val verify = button("Ověřit",true) {
+                val value = input.text.toString()
+                if(value.isNotBlank()) submit(store.grade(q,value),value)
+                else input.error="Napiš odpověď nebo zvol Nevím"
+            }
+            input.setOnEditorActionListener { _, action, _ ->
+                if (action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) verify.performClick() else false
+            }
+            val scroll = panel.parent.parent as ScrollView
+            scroll.addOnLayoutChangeListener { _,_,_,_,bottom,_,_,_,oldBottom ->
+                if (input.hasFocus() && bottom < oldBottom) verify.post {
+                    verify.requestRectangleOnScreen(android.graphics.Rect(0,0,verify.width,verify.height),true)
+                }
+            }
         }
-        button("Nevím") { submit(Result.UNKNOWN) }; button("Domů") { home() }
+        button("Nevím") { submit(Result.UNKNOWN) }
+        button("Domů") { home() }
     }
     private fun summary(a: ActiveTest) {
         screen(); label(if (a.practice) "Procvičení dokončeno" else "Test dokončen",28f); label("Správně: ${a.results.count { it=="CORRECT" }} / ${a.ids.size}"); label("Částečně: ${a.results.count { it=="PARTIAL" }}")
@@ -281,6 +286,7 @@ class MainActivity : Activity() {
         confirm("Obnovit zálohu?", details, "Obnovit") {
             try {
                 val removed = backups.restore(snapshot)
+                applyAppearance()
                 notice(if (removed == 0) "Záloha obnovena" else "Obnoveno. Přeskočené otázky: $removed")
                 home()
             } catch (e: Exception) { notice("Obnova se nezdařila.") }

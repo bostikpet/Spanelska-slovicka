@@ -103,8 +103,9 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
         val profile = profile()
         val book = books.selected(profile)
         if (book != null) {
-            require(direction != "mixed" && (mode != "write" || direction == "cs-es"))
-            candidates.addAll(book.candidates(direction, book.selection(profile), progress))
+            val selected = book.selection(profile)
+            for (dir in listOf("cs-es","es-cs")) if (direction == "mixed" || direction == dir)
+                candidates.addAll(book.candidates(dir, selected, progress))
         } else dictionary.rawQuery("SELECT id,direction,prompt FROM questions", null).use { c ->
             while(c.moveToNext()) {
                 val id = c.getString(0)
@@ -142,18 +143,37 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
             return true
         } finally { db.endTransaction() }
     }
-    fun statistics(): String = readableDatabase.rawQuery(
-        "SELECT practice, mode, COUNT(*), SUM(result='CORRECT'), SUM(result='PARTIAL'), SUM(result='UNKNOWN') " +
-        ", CASE WHEN instr(qid, ':')=0 THEN 'general' ELSE substr(qid,1,instr(qid, ':')-1) END AS source " +
-        "FROM history GROUP BY source, practice, mode ORDER BY source, practice", null
-    ).use { c ->
-        val rows = mutableListOf<String>()
-        while (c.moveToNext()) {
-            val kind = if(c.getInt(0)==1) "Procvičení" else "Test"
-            val mode = if(c.getString(1)=="choice") "výběr" else "psaní"
-            rows.add("${books.titles[c.getString(6)] ?: c.getString(6)} · $kind · $mode — ${c.getInt(3)} správně z ${c.getInt(2)}, částečně ${c.getInt(4)}, nevím ${c.getInt(5)}")
+    fun contextLabel(q: Question): String {
+        val key = q.id.substringBefore(':',"general")
+        return listOfNotNull(books.titles[key], books[key]?.lesson(q.id)).joinToString(" · ")
+    }
+
+    private val generalDirections by lazy {
+        val map = mutableMapOf<String,String>()
+        dictionary.rawQuery("SELECT id,direction FROM questions",null).use { c ->
+            while (c.moveToNext()) map[c.getString(0)] = c.getString(1)
         }
-        if(rows.isEmpty()) "Zatím žádné odpovědi" else rows.joinToString("\n")
+        map
+    }
+
+    fun statistics(): String {
+        val totals = sortedMapOf<String,IntArray>()
+        readableDatabase.rawQuery("SELECT qid,mode,practice,COUNT(*),SUM(result='CORRECT')," +
+            "SUM(result='PARTIAL'),SUM(result='UNKNOWN') FROM history GROUP BY qid,mode,practice",null).use { c ->
+            while (c.moveToNext()) {
+                val id = c.getString(0)
+                val key = id.substringBefore(':',"general")
+                val dir = if (':' in id) id.split(':')[1] else generalDirections[id]
+                val arrow = when(dir) { "cs-es" -> "CZ → ES"; "es-cs" -> "ES → CZ"; else -> "Archiv" }
+                val mode = if(c.getString(1)=="choice") "výběr" else "psaní"
+                val kind = if(c.getInt(2)==1) "Procvičení" else "Test"
+                val row = totals.getOrPut("${books.titles[key] ?: key} · $arrow · $mode · $kind") { IntArray(4) }
+                for (i in row.indices) row[i] += c.getInt(3+i)
+            }
+        }
+        return totals.entries.joinToString("\n\n") { (label,n) ->
+            "$label\n${n[1]} správně z ${n[0]}, částečně ${n[2]}, nevím ${n[3]}"
+        }.ifEmpty { "Zatím žádné odpovědi" }
     }
     fun retry(a: ActiveTest): Boolean {
         require(a.position==a.ids.size)

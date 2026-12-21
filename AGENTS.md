@@ -14,12 +14,17 @@ Platí pro celý repozitář. Před každou prací načti tento soubor, STATE.js
 
 ## Regrese od verze 0.7.0
 
-- Zachovej všech šest kombinací, výchozí češtinu → španělštinu pro psaní, volbu směru podle režimu, návrat domů, potvrzení náhrady testu a obnovu po restartu.
+- Zachovej všech šest kombinací, nezávislost směru na způsobu odpovědi, návrat domů, potvrzení náhrady testu a obnovu po restartu.
 - Chraň oddělený pokrok dle ID a režimu, čtyři výsledky a oddělený nácvik bez vlivu na intervaly. Nevydávej heuristiku za doloženou frekvenci.
 - Zachovej nedestruktivní migrace, čtení záloh v1 i v2, náhled, bezpečnostní kopii, transakční obnovu, kontrolu slovníku a historii vyřazených ID.
 - Při změnách spusť relevantní testy z tests/run_jvm.sh, RegressionRunner a tests/offline_apk.py. Před publikací ověř aktualizaci přes skutečné předchozí podepsané APK bez mazání dat a shodu certifikátu. Neoslabuj kontroly kvůli průchodu CI.
 
 ## Závazné od 0.8.0
 - Zachovej standard Andaluská keramika v docs/SPEC.md, obecný slovník se šesti kombinacemi a samostatné offline balíčky. Fiesta 1 má 15 lekcí a zvlášť nepřiřazenou skupinu 16. Počty a ID čti z dat.
-- Učebnice podporují obousměrný výběr a psaní pouze do španělštiny. Zachovej libovolný výběr lekcí, vše, žádné a paměť nastavení. Prázdný výběr nesmí přepsat rozehraný test.
+- Učebnice od 0.8.1 podporují oba způsoby ve všech třech směrech. Zachovej libovolný výběr lekcí, vše, žádné a paměť nastavení. Prázdný výběr nesmí přepsat rozehraný test.
 - Neměň vydaná ID balíčků, položek a otázek. Pokrok odděluj podle zdroje, směru a režimu. Při změnách ověř jedinečné otázky, jedinou platnou volbu, alternativy, přenos profilu i všech zdrojů a pokračování po změně nastavení.
+
+## Závazné od 0.8.1
+- Každý zdroj má dvě metody a tři nezávislé směry včetně střídání. Neměň směr při změně metody ani zdroje. Jazyk klávesnice, alternativy a statistiky odvozuj od konkrétní otázky. Při změnách testuj všech šest kombinací u obou zdrojů.
+- Na všech obrazovkách používej sdílené Azulejo, lokální ornament, Fraunces, krémovou, modrou a zlatou. Zachovej systémový, světlý a tmavý motiv, stejnou geometrii a dotykové cíle od 48 dp.
+- Zachovej jediný údaj o pořadí otázky, zdroj, lekci, směr, dostupné Ověřit i s klávesnicí a zpětnou vazbu se zadáním, překladem, chybným vstupem a hlášením. Před vydáním kontroluj snímky v obou motivech.

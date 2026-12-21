@@ -12,7 +12,7 @@ class HomePreview {
             File file = new File("screenshots", name + ".png");
             if (!file.exists()) continue;
             BufferedImage src = ImageIO.read(file);
-            int width = 360;
+            int width = 220;
             int height = width * src.getHeight() / src.getWidth();
             BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
             var graphics = out.createGraphics();
@@ -21,8 +21,11 @@ class HomePreview {
             graphics.dispose();
             var buffer = new ByteArrayOutputStream();
             ImageIO.write(out, "jpg", buffer);
-            System.out.println("::notice title=Home preview::" + name + ".jpg " +
-                    Base64.getEncoder().encodeToString(buffer.toByteArray()));
+            String data = Base64.getEncoder().encodeToString(buffer.toByteArray());
+            for (int i = 0; i < data.length(); i += 3800) {
+                System.out.println("::notice::VIEW " + name + " " + (i / 3800) + " " +
+                        data.substring(i, Math.min(i + 3800, data.length())));
+            }
         }
     }
 }

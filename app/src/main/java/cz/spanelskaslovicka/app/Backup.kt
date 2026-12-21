@@ -81,6 +81,8 @@ class Backup(private val store: LearningStore) {
         val p = s.profile
         require((p.get("name") as String).isNotBlank() && p.getString("mode") in Session.modes)
         for (m in Session.modes) require(p.getString(m) in Session.directions)
+        if (p.has("theme")) require(p.getString("theme") in listOf("system","light","dark"))
+        if (p.has("direction")) require(p.getString("direction") in Session.directions)
         if (p.has("source")) require(p.get("source") is String && p.getString("source").matches(Regex("[a-z0-9_]+")))
         if (p.has("bookDirection")) require(p.getString("bookDirection") in listOf("cs-es","es-cs"))
         for (key in p.keys()) if (key.startsWith("lessons:")) {
