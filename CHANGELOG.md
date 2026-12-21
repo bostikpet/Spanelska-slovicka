@@ -1,3 +1,7 @@
+## PetFerda – Klábosník 0.9.2
+
+Obtížnost reaguje na úspěšnost. Test vyřazuje opakované výrazy v obou směrech. Nabídky zohledňují gramatické znaky a opakované záměny. Historie a záloha nyní obsahují i chybný vstup, proto uchovávejte export v soukromí.
+
 ## PetFerda – Klábosník 0.9.1
 
 Výběr podobných nesprávných odpovědí napříč zdroji. Položky bez dvou vhodných možností zůstávají dostupné pro psaní. Překlady a stabilní ID beze změny.

@@ -59,6 +59,15 @@ class RegressionRunner : Instrumentation() {
         }
     }
 
+    private fun unique(store: LearningStore, quiz: ActiveTest) {
+        val seen = hashSetOf<String>()
+        for (id in quiz.ids) {
+            val forms = store.expressions(id).map(Adaptive::identity).filter { it.isNotBlank() }.toSet()
+            check(forms.none { it in seen })
+            seen.addAll(forms)
+        }
+    }
+
     private fun checks() {
         val ctx = targetContext
         val source = LearningStore(ctx, "source-test.db")
@@ -78,6 +87,7 @@ class RegressionRunner : Instrumentation() {
         val day = 20500L
         for (mode in Session.modes) for (dir in Session.directions) {
             val a = checkNotNull(source.start(dir, mode, day))
+            unique(source,a)
             check(a.ids.toSet().size == 20 && a.mode == mode)
             val actual = a.ids.map { checkNotNull(source.lookup(it)).direction }
             check(if(dir=="mixed") actual.zipWithNext().all { it.first != it.second } else actual.all { it==dir })
@@ -101,7 +111,7 @@ class RegressionRunner : Instrumentation() {
         check(source.answer(practice,Result.WRONG,day))
         check(source.exportData().getJSONArray("progress").toString() == before)
         val running = checkNotNull(source.start("mixed","write",day))
-        check(source.answer(running,Result.PARTIAL,day))
+        check(source.answer(running,Result.PARTIAL,day,"překlp"))
         val q = checkNotNull(source.lookup(running.ids.first()))
         profile.getJSONArray("reports").put(JSONObject().put("id", q.id).put("prompt",q.prompt)
             .put("answers",JSONArray(q.answers)).put("note","poznámka"))
@@ -116,6 +126,14 @@ class RegressionRunner : Instrumentation() {
         check(target.active() == source.active())
         check(transfer.recovery()!!.profile.getString("name") == "Before")
         val prior = target.exportData().toString()
+        check("překlp" in prior)
+        val oldRoot = JSONObject(String(bytes))
+        val oldPayload = JSONObject(oldRoot.getString("payload"))
+        val history = oldPayload.getJSONObject("learning").getJSONArray("history")
+        for (i in 0 until history.length()) history.getJSONObject(i).remove("given")
+        val payload = oldPayload.toString()
+        oldRoot.put("payload",payload).put("sha256",payload.byteInputStream().sha256())
+        check(transfer.read(oldRoot.toString().byteInputStream()).learning.getJSONArray("history").getJSONObject(0).isNull("given"))
         val corrupt = JSONObject(String(bytes)).put("sha256","bad").toString()
         for (invalid in listOf(corrupt, """{"version":3}""", String(bytes).dropLast(10))) {
             check(runCatching { transfer.restore(transfer.read(invalid.byteInputStream())) }.isFailure)
@@ -155,6 +173,7 @@ class RegressionRunner : Instrumentation() {
                 book.candidates(it,setOf(1,16),emptyMap())
             }.map { it.id }.toSet()
             val test = checkNotNull(source.start(dir,mode,day))
+            unique(source,test)
             check(test.ids.size == 20 && test.ids.all { it in allowed })
             val questions = test.ids.map { checkNotNull(source.lookup(it)) }
             check(test.ids.map { it.substringAfterLast(':') }.distinct().size == 20)
@@ -209,6 +228,7 @@ class RegressionRunner : Instrumentation() {
             source.saveProfile(source.profile().put("source",key))
             for (method in Session.modes) for (dir in Session.directions) {
                 val quiz = checkNotNull(source.start(dir,method,day))
+                unique(source,quiz)
                 check(quiz.ids.size==20 && quiz.ids.all { it.startsWith("$key:") })
                 val qs = quiz.ids.map { checkNotNull(source.lookup(it)) }
                 check(if (dir=="mixed") qs.zipWithNext().all { it.first.direction!=it.second.direction }
@@ -231,6 +251,31 @@ class RegressionRunner : Instrumentation() {
         check(target.active()==resume && target.exportData().toString()==progress)
         check(target.books.language(english).speechSettings(target.profile()).region=="en-US")
         check(target.books["pack_en_reader"]!=null && target.lookup(resume!!.ids.last())!=null)
+        source.saveProfile(source.profile().put("source","pack_en_reader"))
+        for (mode in Session.modes) for (dir in Session.directions) {
+            val small = checkNotNull(source.start(dir,mode,day))
+            check(small.ids.size==6)
+            unique(source,small)
+            for (id in small.ids) {
+                val item = checkNotNull(source.lookup(id))
+                check(item.options.size==3 && item.options.count { source.grade(item,it)==Result.CORRECT }==1)
+            }
+        }
+        for (mode in Session.modes) {
+            val trial = checkNotNull(source.start("es-cs",mode,day))
+            val id = trial.ids.first()
+            val item = checkNotNull(source.lookup(id))
+            val wrong = if (mode=="write") "jiný výraz" else item.options.first { it !in item.answers }
+            check(source.answer(trial,Result.WRONG,day,wrong))
+            check(source.confusion(id,mode)==null)
+            val repeat = checkNotNull(source.install(trial))
+            check(source.answer(repeat,Result.WRONG,day+1,wrong))
+            check(source.confusion(id,mode)==Session.match(wrong))
+            check(transfer.restore(transfer.read(backup.encode().inputStream()))==0)
+            check(target.confusion(id,mode)==Session.match(wrong))
+            check(source.answer(checkNotNull(source.install(trial)),Result.CORRECT,day+2))
+            check(source.confusion(id,mode)==null)
+        }
         source.close()
         target.close()
     }

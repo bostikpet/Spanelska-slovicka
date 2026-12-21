@@ -14,7 +14,7 @@ class Backup(private val store: LearningStore) {
     private val columns = mapOf(
         "progress" to listOf("qid","mode","stage","due","last_day"),
         "active" to listOf("id","direction","mode","ids","position","results","practice"),
-        "history" to listOf("id","qid","mode","result","day","practice")
+        "history" to listOf("id","qid","mode","result","day","practice","given")
     )
     private val idPattern = Regex("[0-9a-f]{24}|[a-z0-9_]+:(es-cs|cs-es):[a-zA-Z0-9_-]+")
     private val maxBytes = 32 * 1024 * 1024
@@ -123,6 +123,7 @@ class Backup(private val store: LearningStore) {
             val seen = hashSetOf<String>()
             for (i in 0 until rows.length()) {
                 val r = rows.getJSONObject(i)
+                if (table=="history" && !r.has("given")) r.put("given",JSONObject.NULL)
                 require(fields.all { r.has(it) } && r.getString("mode") in Session.modes)
                 if (table != "progress") require(number(r,"practice") in 0L..1L)
                 if (table != "active") require(idPattern.matches(r.getString("qid")))
@@ -130,7 +131,11 @@ class Backup(private val store: LearningStore) {
                     "history" -> {
                         val id = number(r,"id")
                         require(id in 1 until Long.MAX_VALUE && seen.add(id.toString()))
-                        Result.valueOf(r.getString("result"))
+                        val outcome = Result.valueOf(r.getString("result"))
+                        if (!r.isNull("given")) {
+                            require(r.get("given") is String && r.getString("given").length<=4096)
+                            require(outcome==Result.WRONG || outcome==Result.PARTIAL)
+                        }
                         number(r,"day")
                     }
                     "progress" -> {

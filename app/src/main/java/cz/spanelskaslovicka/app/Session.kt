@@ -15,17 +15,19 @@ object Session {
 
     fun select(items: List<Candidate>, day: Long, random: Random = Random.Default,
                direction: String = "mixed", practice: Boolean = false,
+               recent: Map<String,List<Result>> = emptyMap(),
+               priority: Map<String,Int> = emptyMap(),
+               expressions: (String) -> List<String> = { emptyList() },
                eligible: (String) -> Boolean = { true }): List<String> {
         require(direction in directions)
         val unique = items.filter { direction == "mixed" || it.direction == direction }.distinctBy { it.id }
-        val targetLength = 6 + (unique.mapNotNull { it.progress?.stage }.average().takeIf { it.isFinite() } ?: 0.0).toInt() * 2
         fun queue(pool: List<Candidate>, limit: Int): List<Candidate> {
             val known = pool.filter { it.progress != null && (practice || it.progress.due <= day) }
-                .shuffled(random).sortedWith(compareBy({ it.progress!!.stage }, { it.progress!!.due }))
+                .shuffled(random).sortedWith(compareBy({ -(priority[it.id] ?: 0) }, { it.progress!!.stage }, { it.progress!!.due }))
             if (practice) return known
-            val fresh = pool.filter { it.progress == null }.shuffled(random).sortedBy {
-                if (!it.id.startsWith("pack_") && it.prompt in everyday) -1 else (it.prompt.length - targetLength).coerceAtLeast(0)
-            }
+            val level = Adaptive.target(pool.mapNotNull { it.progress?.stage },recent[pool.first().direction].orEmpty())
+            val fresh = Adaptive.rank(pool.filter { it.progress==null }.shuffled(random),level,
+                if (pool.first().id.startsWith("pack_")) emptySet() else everyday)
             val dueSlots = limit * 4 / 5
             return known.take(dueSlots) + fresh.take(limit - dueSlots) + known.drop(dueSlots) + fresh.drop(limit - dueSlots)
         }
@@ -39,11 +41,14 @@ object Session {
             for (items in queues) {
                 while (items.hasNext() && result.size < 20) {
                     val next = items.next()
-                    val prompt = if (next.prompt.isBlank()) next.id else normalize(next.prompt)
+                    val prompt = if (next.prompt.isBlank()) next.id else Adaptive.identity(next.prompt)
                     val entry = next.id.replace(":cs-es:",":").replace(":es-cs:",":")
                     if (entry in entries || prompt in prompts || !eligible(next.id)) continue
+                    val keys = expressions(next.id).map(Adaptive::identity).filter { it.isNotBlank() }
+                    if (keys.any { it in prompts }) continue
                     entries.add(entry)
                     prompts.add(prompt)
+                    prompts.addAll(keys)
                     result.add(next.id)
                     break
                 }

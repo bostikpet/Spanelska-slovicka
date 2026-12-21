@@ -11,5 +11,5 @@ for table,fields in [('vocabulary','es,cs,es_pos,cs_pos'),('questions','id,direc
         for row in db.execute(f'select {fields} from {table} order by id'):
             print(json.dumps(row,ensure_ascii=False),file=f)
 PY
-"${KOTLINC:-kotlinc}" -cp "$cp" "$d"/{Review,Session,Books,Dictionary,LearningStore,Distractors}.kt tests/coverage/Coverage.kt -include-runtime -d "$out/check.jar"
+"${KOTLINC:-kotlinc}" -cp "$cp" "$d"/{Review,Session,Books,Dictionary,LearningStore,Distractors,Adaptive}.kt tests/coverage/Coverage.kt -include-runtime -d "$out/check.jar"
 java -Xmx1g -cp "$out/check.jar:$cp" cz.spanelskaslovicka.app.CoverageKt "$out"

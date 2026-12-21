@@ -31,6 +31,7 @@ internal class Distractors(private val language: String) {
         var lesson: Int? = null
         val tokens = Session.match(text).split(' ')
         val size = text.trim().length
+        val grammar = Grammar.read(language,tokens)
         val type = when {
             text.any { it in "¿?？؟" } -> 1
             command?.containsMatchIn(id)==true -> 2
@@ -95,11 +96,11 @@ internal class Distractors(private val language: String) {
         if (a.lesson!=null && a.lesson==b.lesson) cost -= 12
         if (n>1 && a.tokens.any { it in b.tokens }) cost -= 15
         if (a.id.length>=2 && b.id.regionMatches(b.id.length-2,a.id,a.id.length-2,2)) cost -= 5
-        return cost
+        return cost + a.grammar.penalty(b.grammar)
     }
 
     /** Order is stable. Session.choices separately randomizes the button positions. */
-    fun select(source: String, prompt: String, correct: String, accepted: Collection<String>): List<String> {
+    fun select(source: String, prompt: String, correct: String, accepted: Collection<String>, confusion: String? = null): List<String> {
         val pool = sources[source] ?: return emptyList()
         val target = pool[key(correct)]?.takeIf { it.text==correct } ?: Entry(correct,key(correct))
         val blocked = accepted.mapTo(hashSetOf(),::key)
@@ -112,6 +113,7 @@ internal class Distractors(private val language: String) {
         val groups = buckets.getOrPut(source) { pool.values.sortedBy { it.size }.groupBy { it.tokens.size } }
         val count = target.tokens.size
         val radius = maxOf(1,count/3)
+        val confused = confusion?.let(::key)
         val result = mutableListOf(correct)
         repeat(2) {
             var best: Entry? = null
@@ -121,7 +123,8 @@ internal class Distractors(private val language: String) {
                     for (candidate in groups[n].orEmpty()) {
                         if (candidate.size > target.size + maxOf(4,target.size*2/3)) break
                         if (candidate.id in blocked) continue
-                        val cost = score(target,candidate)
+                        val base = score(target,candidate)
+                        val cost = if (candidate.id==confused && base<2000) base-65 else base
                         if (cost < bestCost || (cost==bestCost && cost!=Int.MAX_VALUE &&
                             (candidate.id.hashCode() xor prompt.hashCode()) < (best!!.id.hashCode() xor prompt.hashCode()))) {
                             best = candidate
