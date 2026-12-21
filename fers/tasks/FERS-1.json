@@ -1,0 +1,24 @@
+{
+  "id": "FERS-1",
+  "base": "31254e123dc8ee4d49e594f735fd28bceb006a1e",
+  "kind": "controls",
+  "points": {
+    "S01": "Evidence požadavků",
+    "S02": "Kontrola dokončení",
+    "S03": "Ochrana pravidel",
+    "S04": "Regresní testování",
+    "S05": "Ochrana uživatelských dat",
+    "S06": "Efektivita a úspora kreditů",
+    "S07": "Trvalé pracovní postupy",
+    "S08": "Nezávislé ověřování"
+  },
+  "fixes": {},
+  "checks": [
+    "registry",
+    "integrity",
+    "regressions",
+    "release-baseline",
+    "owner",
+    "audit"
+  ]
+}
