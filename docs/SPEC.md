@@ -46,3 +46,7 @@ Tag v0.8.1-tts rozlišuje vyšší versionCode od původní 0.8.1. Autoři aplik
 Android TextToSpeech používá jen instalovaný offline hlas z výchozího modulu. V nastavení Výslovnost lze vyzkoušet hlas a otevřít návod. Instalace hlasových dat probíhá mimo aplikaci a může vyžadovat připojení. Bez hlasu lze dál studovat. Síťové oprávnění se nepřidává. Při psaní španělské odpovědi nebo jejím výběru se před hodnocením nenabízí čtení odpovědi. Při odchodu a novém požadavku se přehrávání ruší.
 
 Volitelná pole profilu a zálohy v2 jsou speechRegion (es-ES nebo es-MX), speechSlow a speechAuto. Při absenci hodnot platí es-ES, normální tempo a automatika vypnutá. eSpeak NG 1.52.0 slouží pouze v izolovaném emulátoru PR. CI ověří hash a podpis testovacího enginu před instalací. Produkční emulátor bez hlasu testuje návod. Změny AGENTS.md vyžádané vlastníkem jsou promítnuty do obou kontrolních otisků.
+
+## PetFerda – Klábosník 0.9.0
+
+Pro české rozhraní je jazyk určen zdrojem otázky. Původní kódy es-cs a cs-es jsou pouze uložené orientace cizí → český jazyk a zpět. Obecný slovník používá původní SQLite ID, Fiesta 1 původní klíče, nové zdroje jmenný prostor obsahující jazyk. Aktivní test odkazuje na původní zdroj i po přepnutí. Balíčky budou součástí transakčního profilu a zálohy. Zveřejnění Tatoeba vyžaduje ověření autorství všech vět.

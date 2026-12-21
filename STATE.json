@@ -19,7 +19,7 @@
     "owner_tool": "OpenSSL in Termux, no local JVM required",
     "source": "Owner confirmed external backup. Environment secrets and certificate pin verified by successful production signing job 156288661580."
   },
-  "branch": "evidence-speech-081",
+  "branch": "klabosnik-090",
   "update070": [
     "JVM passed: existing 20 checks + mixed quotas, unique selection, shuffle, grading, intervals. UI wiring pending.",
     "Data layer compiled against Android 35. SQLite migration fixture and dictionary hash passed. Backup v2, profile and practice need Android integration tests.",
@@ -28,9 +28,9 @@
     "PR 5 merged c082686: Android CI 50653697883 passed including emulator API 30, all six modes, rollback, v1/v2, isolated database transfer and process restart. Guard 50653697906 passed.",
     "Production CI 50654420027 and guard 50654420038 passed on main. API 30 offline upgrade over original signed v0.6.0 retained profile and test progress. Verified public APK checksum, signatures v1/v2/v3, previous certificate, dictionary bytes and tag after download."
   ],
-  "next": "Retain offline speech and authors. Next versionCode > 57.",
+  "next": " B integrate catalog, C verify license before distribution",
   "phase": 6,
-  "status": "published_v0.8.1-tts",
+  "status": "0.9.0 development",
   "release": {
     "tag": "v0.8.1-tts",
     "versionCode": 57,
@@ -86,5 +86,8 @@
     "PR 50740427464 API 30 offline eSpeak NG onDone, 12 combinations, backup and IME passed. Nine previews in docs/emulator-tts. Dark settings preview truncated. Original screenshots in artifact 17412657389 during retention.",
     "Guard 50741799613 and production 50741799584 passed including signed update over 0.8.1 build 54, missing voice help, profile and progress preserved",
     "Public APK checksum, certificate pin v1/v2/v3, manifest, both dictionary files and tag verified"
+  ],
+  "klabosnik": [
+    "A SQLite intact 24495 questions, 2408 ES entries and 2616 pairs checked | B integrate catalog, C verify license before distribution"
   ]
 }
