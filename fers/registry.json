@@ -532,10 +532,12 @@
       "id": "S08",
       "source": "FERS-1",
       "status": "required",
-      "acceptance": "Doložen audit Ferdy přesně pro kontrolovaný strom a souhlas vlastníka oddělený od repozitáře.",
+      "acceptance": "Rutinní změny ověřuje automatická kontrola rozsahu a důkazů. Významné etapy, změny chráněných pravidel či kontrol, nesrovnalosti a zásadní rizika vyžadují audit Ferdy pro přesný strom a oddělený souhlas vlastníka.",
       "evidence": [
         "docs/FERS.md",
-        ".github/workflows/project-rules-guard.yml"
+        ".github/workflows/project-rules-guard.yml",
+        "tools/fers.py",
+        "tests/test_fers.py"
       ]
     },
     {
@@ -888,5 +890,6 @@
         "docs/SPEC.md"
       ]
     }
-  ]
+  ],
+  "originalK": null
 }

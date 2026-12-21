@@ -14,6 +14,45 @@ def enforce(result, expected):
                  "Neúplná nebo neúspěšná regrese")
 
 class GateTests(unittest.TestCase):
+    def test_register_missing_or_changed(self):
+        self.assertRaises(ValueError,fers.original_register,{"requirements":[]})
+        self.assertRaises(ValueError,fers.original_register,{"requirements":[{"id":"K9999"}],
+                          "originalK":{"source":"fixture","sha256":"wrong"}})
+
+    def test_routine_scope(self):
+        record="routine/R-42.json"
+        def run(f="README.md",**flags):
+            entry=dict(description="Oprava překlepu",risk=False,significant=False,discrepancy=False,
+                       evidence={f:fers.sha((fers.ROOT/f).read_bytes())})
+            entry.update(flags)
+            return fers.routine_task("base",[record,f],record,entry)
+
+        def git(cmd,*args):
+            if cmd=="diff":
+                return "1 1 README.md"
+            return "" if args==("base",record) else "100644 blob x"
+
+        with patch.object(fers,"git",git):
+            self.assertTrue(run()["routine"])
+            self.assertEqual(run("app/src/main/res/drawable/ceramic_play.xml")["kind"],"application")
+            for flag in ("significant","risk","discrepancy"):
+                for value in (True,0,None):
+                    self.assertRaises(ValueError,run,**{flag:value})
+            for f in ("AGENTS.md","tools/fers.py","tests/test_fers.py","fers/manifest.json",
+                      ".github/workflows/android.yml","STATE.json"):
+                self.assertRaises(ValueError,run,f)
+            self.assertRaises(ValueError,run,evidence={})
+
+    def test_routine_requires_ci_but_no_pin(self):
+        change={"base":{"sha":"base","ref":"main"},"head":{"sha":"head"}}
+        task={"kind":"controls","base":"base"}
+        with patch.dict(fers.os.environ,{"FERS_PR":"42","GITHUB_EVENT_NAME":"pull_request"},clear=True), \\
+             patch.object(fers,"api",side_effect=[change,{"tree":{"sha":"tree"}}]), \\
+             patch.object(fers,"android") as ci:
+            self.assertRaisesRegex(ValueError,"FERS_APPROVAL",fers.review,task,"tree")
+            fers.review(dict(task,routine=True),"tree")
+            ci.assert_called_once_with("head","base",42,"tree","controls")
+
     def setUp(self):
         self.data=fers.read("fers/registry.json")
         self.state=fers.read("STATE.json")
@@ -116,5 +155,5 @@ class GateTests(unittest.TestCase):
 if __name__=="__main__":
     suite=unittest.defaultTestLoader.loadTestsFromTestCase(GateTests)
     count=suite.countTestCases()
-    fers.require(count>=16,"Chybí povinné regrese")
+    fers.require(count>=19,"Chybí povinné regrese")
     enforce(unittest.TextTestRunner(verbosity=2).run(suite),count)

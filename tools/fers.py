@@ -98,28 +98,67 @@ def scope(files):
         ".github/CODEOWNERS",".github/workflows/android.yml",".github/workflows/project-rules-guard.yml",
         "tools/fers.py","tests/test_fers.py") or f.startswith(("fers/","docs/")) for f in files) else "application"
 
+def routine_task(base, files, record, entry):
+    # Only existing ordinary files, plus one append-only work record.
+    require(re.fullmatch(r"routine/R-[A-Z0-9-]+[.]json",record)
+            and not git("ls-tree",base,record),"Neplatné nebo použité ID rutiny")
+    require(set(entry)=={"description","significant","risk","discrepancy","evidence"}
+            and isinstance(entry["description"],str) and entry["description"].strip()
+            and all(entry[k] is False for k in ("significant","risk","discrepancy")),
+            "Nutný audit a souhlas vlastníka")
+    changed=set(files)-{record}
+    require(changed and changed==set(entry["evidence"]),"Neúplná evidence rutiny")
+    for f in files:
+        require(git("ls-tree","HEAD",f).startswith("100644 blob "),"Neplatný typ souboru")
+    for f in changed:
+        require(f in ("README.md","CHANGELOG.md") or
+                re.fullmatch(r"app/src/main/res/drawable/ceramic_[a-z0-9_]+[.]xml",f),
+                "Rozsah vyžaduje audit")
+        require(git("ls-tree",base,f).startswith("100644 blob ")
+                and sha((ROOT/f).read_bytes())==entry["evidence"][f],"Chybí původní soubor nebo nesouhlasí otisk")
+    diff=git("diff","--numstat",base,"HEAD","--",*sorted(changed))
+    require(sum(int(n) for line in diff.splitlines() for n in line.split()[:2])<=30,
+            "Rozsáhlá změna vyžaduje audit")
+    return {"id":Path(record).stem,"base":base,"kind":scope(changed),"routine":True}
+
+def event_base(default):
+    if os.getenv("FERS_BASE"):
+        return os.environ["FERS_BASE"]
+    if os.getenv("GITHUB_ACTIONS")=="true" and os.getenv("GITHUB_REF")=="refs/heads/main":
+        require(os.getenv("GITHUB_EVENT_NAME")=="push","Chybí základ události")
+        return read(os.environ["GITHUB_EVENT_PATH"])["before"]
+    if git("branch","-r","--list","origin/main"):
+        return git("merge-base","origin/main","HEAD")
+    return default
+
 def stage():
     state=read("STATE.json")
     name=state["fers"]["task"]
     require(re.fullmatch("[A-Z0-9-]+",name),"ID etapy")
     task=read("fers/tasks/"+name+".json")
-    base=task["base"]
+    require("routine" not in task,"Neplatná výjimka")
+    base=event_base(task["base"])
     require(re.fullmatch("[0-9a-f]{40}",base) and git("merge-base",base,"HEAD")==base,"Neplatný základ")
-    require(not os.getenv("FERS_BASE") or os.environ["FERS_BASE"]==base,"Změnila se základní větev")
     require(not git("status","--porcelain","--untracked-files=normal"),"Neuložené změny")
     files=git("diff","--name-only","--no-renames",base,"HEAD").splitlines()
-    actual=scope(files)
-    require((task["kind"]=="controls")== (actual=="controls"),"Rozsah neodpovídá zadání")
     previous="fers/registry.json"
     old=parse(git("show",base+":"+previous)) if git("ls-tree",base,previous) else None
-    if old:
-        original=parse(git("show",base+":STATE.json"))
-        for key in ("not_verified","adaptive092","klabosnik","distractors","speech","azulejo081","update070"):
-            require(state[key][:len(original[key])]==original[key],"Ztráta historie "+key)
-        require(not git("ls-tree",base,"fers/tasks/"+name+".json"),"Nová etapa potřebuje nové zadání")
-        for f in git("ls-tree","-r","--name-only",base,"fers/tasks").splitlines():
-            require(f not in files,"Přepsaná historie zadání")
     validate(read(previous),task,state,old)
+    records=[f for f in files if f.startswith("routine/")]
+    if records:
+        require(old and len(records)==1 and re.fullmatch(r"routine/R-[A-Z0-9-]+[.]json",records[0])
+                and not (ROOT/records[0]).is_symlink(),"Neplatný záznam rutiny")
+        task=routine_task(base,files,records[0],read(records[0]))
+    else:
+        require(task["base"]==base,"Změnila se základní větev")
+        require((task["kind"]=="controls")== (scope(files)=="controls"),"Rozsah neodpovídá zadání")
+        if old:
+            original=parse(git("show",base+":STATE.json"))
+            for key in ("not_verified","adaptive092","klabosnik","distractors","speech","azulejo081","update070"):
+                require(state[key][:len(original[key])]==original[key],"Ztráta historie "+key)
+            require(not git("ls-tree",base,"fers/tasks/"+name+".json"),"Nová etapa potřebuje nové zadání")
+            for f in git("ls-tree","-r","--name-only",base,"fers/tasks").splitlines():
+                require(f not in files,"Přepsaná historie zadání")
     if task["kind"]=="controls":
         require(not git("diff","--name-only",state["release"]["commit"],"HEAD","--",
                         "app","database","settings.gradle.kts","build.gradle.kts"),
@@ -200,6 +239,37 @@ def android(head,base,pr,tree,kind):
         time.sleep(20)
     raise ValueError("Chybí Android CI")
 
+def original_register(data):
+    rows=[r for r in data["requirements"] if re.fullmatch(r"K[0-9]+",r["id"])]
+    digest=sha(json.dumps(rows,sort_keys=True,ensure_ascii=False).encode())
+    require(rows and data.get("originalK") and data["originalK"]["source"].strip()
+            and data["originalK"]["sha256"]==digest,"Chybí ověřený původní registr K nebo nesouhlasí jeho obsah")
+
+def review(task,tree):
+    pr=os.getenv("FERS_PR")
+    if task.get("routine"):
+        if os.getenv("GITHUB_EVENT_NAME")=="push":
+            head=git("rev-parse","HEAD")
+            matches=[p for p in api("commits/"+head+"/pulls") if p["merge_commit_sha"]==head]
+            require(len(matches)==1,"Nejednoznačné sloučení")
+            pr=str(matches[0]["number"])
+        require(pr and pr.isdigit(),"Chybí PR rutiny")
+    else:
+        pin=os.environ.get("FERS_APPROVAL","")
+        require(re.fullmatch(r"[a-f0-9]{40}:[1-9][0-9]*:[1-9][0-9]*:[a-f0-9]{64}",pin),
+                "Chybí audit Ferdy a souhlas vlastníka FERS_APPROVAL")
+        _,approved,number,_=pin.split(":")
+        require(not pr or pr==approved,"Audit patří k jiné PR")
+        pr=approved
+    change=api("pulls/"+pr)
+    require(change["base"]["ref"]=="main" and change["base"]["sha"]==task["base"]
+            and api("git/commits/"+change["head"]["sha"])["tree"]["sha"]==tree,"Nesouhlasí PR")
+    if not task.get("routine"):
+        require(pin==approval(task,tree,int(pr),api("issues/comments/"+number)),"Neplatný souhlas vlastníka")
+    if os.getenv("GITHUB_EVENT_NAME")=="push":
+        require(change["merged"] and change["merge_commit_sha"]==git("rev-parse","HEAD"),"Neschválený merge")
+    android(change["head"]["sha"],task["base"],int(pr),tree,task["kind"])
+
 def main():
     cmd=sys.argv[1]
     if cmd=="inventory":
@@ -223,22 +293,12 @@ def main():
         return
     baseline(state["release"])
     if cmd=="verify":
-        print("Strojové kontroly prošly. Čeká na vlastníka a audit.")
+        print("Strojové kontroly prošly. Konečné ověření provádí gate.")
         return
     require(os.getenv("GITHUB_ACTIONS")=="true" and os.getenv("GITHUB_REPOSITORY")==REPO,
             "Konečný výsledek vzniká jen v GitHub Actions")
-    pin=os.environ.get("FERS_APPROVAL","")
-    require(re.fullmatch(r"[a-f0-9]{40}:[1-9][0-9]*:[1-9][0-9]*:[a-f0-9]{64}",pin),
-            "Chybí audit Ferdy a souhlas vlastníka FERS_APPROVAL")
-    _,pr,number,_=pin.split(":")
-    require((os.getenv("FERS_PR") or pr)==pr,"Audit patří k jiné PR")
-    change=api("pulls/"+pr)
-    require(change["base"]["ref"]=="main" and change["base"]["sha"]==task["base"]
-            and api("git/commits/"+change["head"]["sha"])["tree"]["sha"]==tree,"Nesouhlasí PR")
-    require(pin==approval(task,tree,int(pr),api("issues/comments/"+number)),"Neplatný souhlas vlastníka")
-    if os.getenv("GITHUB_EVENT_NAME")=="push":
-        require(change["merged"] and change["merge_commit_sha"]==git("rev-parse","HEAD"),"Neschválený merge")
-    android(change["head"]["sha"],task["base"],int(pr),tree,task["kind"])
+    original_register(read("fers/registry.json"))
+    review(task,tree)
     print("HOTOVO",task["id"],tree,"předslučovací kontrola")
 
 if __name__=="__main__":

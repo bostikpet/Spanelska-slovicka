@@ -156,13 +156,19 @@
       {
         "commit": "7bf5225",
         "result": "16 controls passed locally including stale input, skipped test and changed binaries. 13 regression links."
+      },
+      {
+        "commit": "54a2c44",
+        "result": "16 tests confirmed by Ferda. Findings on K register and S08 remain subject to review."
       }
     ],
     "pending": [
+      "Original K register and approved states missing. Final gate blocked.",
       "Ferda independent review for exact PR tree",
       "Owner authorization of protected changes and review",
       "Successful required gate before merge",
       "First future release to exercise draft and public APK comparison"
-    ]
+    ],
+    "productionVerification": "Unverified until first real release under FERS. v0.9.2 predates FERS."
   }
 }
