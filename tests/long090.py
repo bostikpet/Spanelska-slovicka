@@ -24,7 +24,14 @@ try:
     db.execute("insert into active values(1,'cs-es','write',?,0,'[]',0)",(json.dumps([q]),))
     db.commit()
     db.close()
-    subprocess.run(["adb","exec-in","run-as",PACKAGE,"tee",path],stdin=open("test.db","rb"),stdout=subprocess.DEVNULL,check=True)
+    # stage test fixture through an atomic local file copy
+    import base64
+    raw=open("test.db","rb").read()
+    for i in range(0,len(raw),4096):
+        chunk=base64.b64encode(raw[i:i+4096]).decode()
+        shell("run-as",PACKAGE,"sh","-c","'echo "+chunk+" | base64 -d >> databases/fixture'")
+    shell("run-as",PACKAGE,"mv","databases/fixture",path)
+    assert subprocess.check_output(["adb","exec-out","run-as",PACKAGE,"cat",path])==raw, "fixture mismatch"
     start()
     tap("Jazyk · Španělština  ▾")
     tap("Angličtina")
