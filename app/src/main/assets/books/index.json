@@ -1,1 +1,16 @@
-[{"id":"fiesta_1","file":"fiesta_1_v3.json","name":"Fiesta 1","extra":16,"sha256":"18c2a1ab2d4f09d46dcfbf90170ea6751a1ec7e269165f382727c744aa300009"}]
+[
+  {
+    "id": "fiesta_1",
+    "file": "fiesta_1_v3.json",
+    "name": "Fiesta 1",
+    "extra": 16,
+    "sha256": "18c2a1ab2d4f09d46dcfbf90170ea6751a1ec7e269165f382727c744aa300009"
+  },
+  {
+    "id": "tatoeba_phrases_es_cs",
+    "name": "Fráze a věty",
+    "file": "tatoeba_fraze_es_cs.json",
+    "credits": "credits.txt",
+    "sha256": "32cfa793af63204273cee2718077d50fa97963beb74638cf10eac471c52126af"
+  }
+]

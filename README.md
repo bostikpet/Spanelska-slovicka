@@ -1,5 +1,6 @@
 # Španělská slovíčka
 
+[Tatoeba • Fráze a věty](docs/TATOEBA.md) · [Autoři a licence vět](app/src/main/assets/books/credits.txt)
 Offline aplikace pro Android 6.0 a vyšší. [Vydání](https://github.com/bostikpet/Spanelska-slovicka/releases) · [Změny](CHANGELOG.md) · [Specifikace](docs/SPEC.md) · [Podpis](docs/RELEASE.md)
 
 Pro vývoj načti AGENTS.md a STATE.json. Rychlé kontroly jsou `bash tests/run_jvm.sh` s Kotlinem 2.0.21 a `python3 tools/check_database.py`. Android CI spouští také testy na emulátoru. Při aktualizaci nainstalujte podepsané APK přes předchozí vydání bez odinstalace.
