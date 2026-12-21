@@ -1,0 +1,41 @@
+# FERS 1.0 – Ferdův standard řízeného vývoje
+
+## Zahájení a evidence
+
+Přečti AGENTS.md, STATE.json a příslušnou specifikaci. Pracuj v samostatné větvi z aktuální main. V souboru fers/registry.json jsou původní pravidla RULE, fáze PHASE, historické znění SPEC, otevřená omezení OPEN a S01 až S08. Pozdější schválené změny mají přednost před historickými. Stav historical není potvrzení splnění. Stav standing je trvalý závazek. open zůstává otevřené a required se vyhodnocuje znovu při kontrole. Dřívější výsledky jsou v STATE.json a historii Git. Nepřepisuj existující záznamy. Opravu jejich obsahu řeš novým ID a zvlášť schválenou změnou pravidel.
+
+Pro další zadání zkopíruj strukturu fers/tasks/FERS-1.json do nového souboru s jedinečným ID. Zapiš přesné body pod points, do registru přidej pro každý bod řádek se stejným ID, source rovným ID etapy, stavem required, akceptací a cestami k důkazům. Do fixes uveď ID každé opravované chyby a cestu k jejímu testu. Ve STATE.json nastav fers.task a fers.base, stejně jako v zadání nastav base na úplné SHA výchozí main. Ulož výsledky a další krok. Kontrola ověřuje pokrytí zapsaných bodů. Porovnání s původním slovním zadáním a posouzení věcné dostatečnosti důkazů náleží nezávislému auditu.
+
+Pro čistě procesní změnu použij controls, pro aplikaci application a k vydání release. Oba poslední typy přidávají android na konec checks. Při opravě nejdřív reprodukuj chybu, přidej automatický test do existující sady, ověř selhání před opravou a průchod po ní. Uchovej obě reference v popisu PR. Opakované kontroly obsahu spouští tools/check_database.py. Pro změnu dat Tatoeba navíc postupuj podle TATOEBA.md. Povinné testy neoznačuj za volitelné.
+
+## Příkazy
+
+Z kořene repozitáře používej Python 3.11 nebo novější. Výchozí režim je kontrola čistého commitu. Pro soupis nových chráněných souborů je nejprve přidej do indexu Git. Následující příkazy vypíší navrženou změnu, nic neschvalují.
+
+```bash
+python3 -I tools/fers.py inventory > /tmp/fers-proposal.json
+diff -u fers/manifest.json /tmp/fers-proposal.json
+```
+
+Po kontrole rozdílů předlož aktualizovaný soupis v PR. Nekopíruj otisky automaticky při chybě. Změna AGENTS.md vyžaduje také aktualizaci obou původních otisků a schválení vlastníkem. Po commitu spusť následující příkazy.
+
+```bash
+python3 -I tools/fers.py check
+python3 -I tools/fers.py verify
+```
+
+check ověří registr, soupis chráněných vstupů, obsah a negativní scénáře. verify navíc přes přihlášené GitHub CLI ověří poslední vydání, commit, produkční běh a povinné kroky a porovná SHA-256 veřejného souboru s evidencí. Historické vydání dokládá výhradně původní vstupy. Změněný kód potřebuje vlastní Android CI. Ztracený log nebo nedostupná služba zablokuje ověření. Pouhá přítomnost souboru uvedeného v registru nepředstavuje úspěch testu.
+
+## Schválení vlastníkem a audit Ferdy
+
+1. V PR otevři **Files changed**. Zkontroluj zvlášť AGENTS.md, CODEOWNERS, oba workflow, kritéria, povinné testy, nástroje a nové otisky. Původní pravidla zůstávají platná do schválení. Zkontroluj i GitHub **Settings → Rules → Rulesets**, pravidlo 30042572, vyžadovaný project-rules-guard a revizi CODEOWNERS. Neměň nastavení kvůli průchodu kontroly.
+2. Ze stejné větve zjisti strom příkazem `git rev-parse 'HEAD^{tree}'`. Předej Ferdovi původní zadání, diff, výstupy strojových kontrol a toto ID. Ferda prověří každý bod, změny kontrol a nesrovnalosti. Při nálezu oprav příčinu, vytvoř nový commit a opakuj audit dotčených částí. Codex nesmí vytvořit souhlas ani vystupovat jako Ferda.
+3. Nezávislý výsledek nech zveřejnit v **Conversation** daného PR jako samostatný komentář ve formátu JSON bez Markdownu. Pokud Ferda nemá účet, vlastník vloží jeho nezměněný výstup. Pole auditor má hodnotu Ferda, tree je celé ID stromu, decision je PASS pouze při úspěchu, findings je prázdné pole jen po vypořádání všech nálezů. checks je objekt obsahující pro každé ID z points přesný popis ověření s odkazem na důkaz. Neuváděj osobní údaje ani tajemství.
+4. Vlastník po nezávislém přečtení výsledku spustí `python3 -I tools/fers.py proposal ČÍSLO_PR ČÍSLO_KOMENTÁŘE`. Číslo komentáře je za #issuecomment- v jeho odkazu. Příkaz jen vypíše vazbu stromu, PR, komentáře a SHA-256 textu. V **Settings → Secrets and variables → Actions → Variables → New repository variable** ulož jako FERS_APPROVAL výhradně schválený výstup. Pro další etapu použij **Edit**. Schválení provádí vlastník mimo relaci agenta. Jde o veřejnou proměnnou, nikoliv podpisový klíč. Nový strom, jiný komentář nebo změna jeho textu vyžaduje nové schválení.
+5. Otevři **Actions → Project rules guard → Re-run failed jobs** u PR. Při změně základní větve aktualizuj zadání a audit. Až po zelené kontrole, vyřízení revize vlastníka a kontrole výsledků zvol **Ready for review** a **Squash and merge** podle pravidel repozitáře. Nepoužívej bypass. Pouze gate smí vydat HOTOVO pro předslučovací kontrolu. To samo nepotvrzuje vydání.
+
+## Vydání a hranice důvěry
+
+Aktualizuj podle docs/RELEASE.md verzi, ověřené předchozí APK, SHA-256, značku a text vydání. release vyžaduje úspěšný běh Android CI odpovídající PR i základu, včetně JVM a emulátoru. Při sloučení musí přesně odpovídat schválený strom. Původní oddělené podepisování v android-release zůstává. K publikaci je nutný úspěšný offline test na izolovaném emulátoru, shoda certifikátu, otisku APK před testem, po něm a po stažení konceptu vydání. Kontrola ještě jednou stáhne veřejný soubor. Při neshodě po zveřejnění ihned zastav distribuci a informuj vlastníka. Zapiš skutečné výsledky, URL a otisky do STATE.json. Nevyžaduj sestavení pro pouhou změnu evidence.
+
+GitHub vyhodnocuje povinný název kontroly, nikoli neměnnost jejího kódu. Bez ochrany CODEOWNERS by šlo navrhnout její nahrazení. Otisky v téže větvi samy nestačí. Externí souhlas je důvěryhodný pouze pokud oprávnění k proměnným má vlastník a nikdo je nevyužije jeho jménem. Ověření původu lidského či externího auditu provádí vlastník. Pro silnější oddělení lze po jeho rozhodnutí využít organizační povinné workflow nebo samostatnou schvalovací identitu. Tato změna neupravuje oprávnění GitHubu.

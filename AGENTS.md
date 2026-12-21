@@ -50,3 +50,8 @@ Platí pro celý repozitář. Před každou prací načti tento soubor, STATE.js
 - Pro jedinečnost porovnávej zadání i překlady a jejich varianty napříč oběma směry. Neměň kvůli tomu stabilní ID. Nepřenášej automaticky stupeň mezi zdroji. U nabídek využívej známou osobu, čas, zápor a slovní druh bez oslabení vyloučení správných alternativ.
 - Zachovej volitelný text chybné odpovědi v místní historii a záloze. Rozlišuj Nevím, částečnou odpověď a opakovanou záměnu. Nácvik ani předčasné opakování nesmějí zvyšovat stupeň. Zachovej intervaly 1, 3, 7, 14, 30, 60 a 120 dní.
 - Při úpravách ověř AdaptiveTest, RegressionRunner včetně obnovy staršího formátu a všech šesti režimů každého zdroje, migraci přes předchozí APK a integritu původních dat. Vlastník vyžádal doplnění pravidel a vydání, proto se aktualizují kontrolní otisky a značka vydání v CI.
+
+## FERS 1.0 – Ferdův standard řízeného vývoje
+- Před zahájením otevři docs/FERS.md, fers/registry.json, aktuální zadání podle STATE.json a historii. Každý schválený bod eviduj pod stabilním ID včetně akceptace a ověřitelného důkazu. Původní závazky a otevřené položky neodstraňuj ani neodkládej.
+- Používej python3 -I tools/fers.py check. Dokončení etapy vyhlašuje pouze ověřená brána gate. Chybějící důkaz, neúspěšný nebo přeskočený povinný test blokuje výsledek. Každou významnou reprodukovatelnou opravu pokryj regresí.
+- Změny pravidel, testů, registru a kontrol vyžadují souhlas vlastníka. Významné etapy, změny kontrol a nesrovnalosti vyžadují nezávislý audit Ferdy podle S08. Nepotvrzuj jej za auditora ani vlastníka. Chraň data, původní podpis a shodu testovaného a vydaného APK. Seskupuj změny a ověřuj pouze relevantní vstupy bez vynechání povinných kontrol.

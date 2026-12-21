@@ -1,0 +1,230 @@
+"""FERS 1.0. No user-supplied commands, no cached success flags."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = "bostikpet/Spanelska-slovicka"
+CHECKS = ["registry","integrity","regressions","release-baseline","owner","audit"]
+PIN = "6da88eaaeab04211c35c69ecbb5ce0c8e04fa241d5d13443acd0b2bdc4fe2be1"
+PROTECTED = ["AGENTS.md",".github","fers","tests","tools","app/src/androidTest","app/src/test","docs"]
+LOCK = "fers/manifest.json"
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "Duplicitní klíč "+key)
+        result[key] = value
+    return result
+
+def parse(text):
+    return json.loads(text, object_pairs_hook=unique)
+
+def read(path):
+    return parse((ROOT/path).read_text())
+
+def git(*args):
+    return subprocess.check_output(["git",*args],cwd=ROOT,text=True).strip()
+
+def api(path):
+    return parse(subprocess.check_output(["gh","api","repos/"+REPO+"/"+path],cwd=ROOT,text=True))
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def inventory():
+    files = git("ls-files","-z","--",*PROTECTED).split("\0")
+    result = {}
+    for f in files:
+        if not f or f==LOCK:
+            continue
+        p = ROOT/f
+        require(p.is_file() and not p.is_symlink(),"Chybí chráněný soubor "+f)
+        result[f] = sha(p.read_bytes())
+    return result
+
+def validate(data, task, state, old=None):
+    rows = data["requirements"]
+    by_id = {r["id"]:r for r in rows}
+    require(data["standard"]=="FERS 1.0" and len(rows)==len(by_id),"Registr nebo duplicitní ID")
+    mandatory = {f"S{i:02}" for i in range(1,9)}
+    require(mandatory <= by_id.keys(),"Chybí S01–S08")
+    if old:
+        for row in old["requirements"]:
+            require(by_id.get(row["id"])==row,"Změna historie "+row["id"])
+    require({r["id"] for r in rows if r["source"]=="FERS-1"}==mandatory,"S01–S08")
+    for prefix,source in (("RULE-", "AGENTS.md"),("SPEC-","docs/SPEC.md")):
+        original = (ROOT/source).read_text()
+        for row in rows:
+            if row["id"].startswith(prefix):
+                require(row["acceptance"] in original, "Odstraněné pravidlo "+row["id"])
+    require(task["id"]==state["fers"]["task"] and task["base"]==state["fers"]["base"],"Nesouhlasí etapa")
+    require(task["kind"] in ("controls","application","release"),"Typ etapy")
+    required = {r["id"] for r in rows if r["source"]==task["id"]}
+    require(required and required==set(task["points"]),"Nesoulad zadání a registru")
+    if task["id"]=="FERS-1":
+        require(required==mandatory,"Neúplné FERS-1")
+    require(task["checks"]==CHECKS + ([] if task["kind"]=="controls" else ["android"]),"Povinné kontroly")
+    for row in rows:
+        key = row["id"]
+        require(re.fullmatch(r"[A-Z][A-Z0-9-]*",key) and row["acceptance"].strip(),"Chybí kritérium "+key)
+        require(row["status"] in ("required","standing","open","historical"),"Neznámý stav "+key)
+        if key in required or key in mandatory:
+            require(row["status"]=="required","Odložený požadavek "+key)
+        if key in required:
+            require(task["points"][key].strip(),"Chybí bod "+key)
+        require(row["evidence"],"Chybí důkaz "+key)
+        for f in row["evidence"]:
+            p = ROOT/f
+            require(not Path(f).is_absolute() and ".." not in Path(f).parts and p.is_file()
+                    and not p.is_symlink() and p.stat().st_size>0,"Neplatný důkaz "+key)
+    for name in state["not_verified"]:
+        require(any(r["status"]=="open" and r["acceptance"]==name for r in rows),"Chybí otevřená položka")
+    for key, test in task["fixes"].items():
+        require(key in required and test in by_id[key]["evidence"] and
+                test.startswith(("tests/","app/src/androidTest/","app/src/test/")),"Chybí regrese "+key)
+
+def scope(files):
+    return "controls" if files and all(f in ("AGENTS.md","STATE.json","README.md","CHANGELOG.md",
+        ".github/CODEOWNERS",".github/workflows/android.yml",".github/workflows/project-rules-guard.yml",
+        "tools/fers.py","tests/test_fers.py") or f.startswith(("fers/","docs/")) for f in files) else "application"
+
+def stage():
+    state=read("STATE.json")
+    name=state["fers"]["task"]
+    require(re.fullmatch("[A-Z0-9-]+",name),"ID etapy")
+    task=read("fers/tasks/"+name+".json")
+    base=task["base"]
+    require(re.fullmatch("[0-9a-f]{40}",base) and git("merge-base",base,"HEAD")==base,"Neplatný základ")
+    require(not os.getenv("FERS_BASE") or os.environ["FERS_BASE"]==base,"Změnila se základní větev")
+    require(not git("status","--porcelain","--untracked-files=normal"),"Neuložené změny")
+    files=git("diff","--name-only","--no-renames",base,"HEAD").splitlines()
+    actual=scope(files)
+    require((task["kind"]=="controls")== (actual=="controls"),"Rozsah neodpovídá zadání")
+    previous="fers/registry.json"
+    old=parse(git("show",base+":"+previous)) if git("ls-tree",base,previous) else None
+    if old:
+        original=parse(git("show",base+":STATE.json"))
+        for key in ("not_verified","adaptive092","klabosnik","distractors","speech","azulejo081","update070"):
+            require(state[key][:len(original[key])]==original[key],"Ztráta historie "+key)
+        require(not git("ls-tree",base,"fers/tasks/"+name+".json"),"Nová etapa potřebuje nové zadání")
+        for f in git("ls-tree","-r","--name-only",base,"fers/tasks").splitlines():
+            require(f not in files,"Přepsaná historie zadání")
+    validate(read(previous),task,state,old)
+    if task["kind"]=="controls":
+        require(not git("diff","--name-only",state["release"]["commit"],"HEAD","--",
+                        "app","database","settings.gradle.kts","build.gradle.kts"),
+                "Od posledního vydání se změnily vstupy APK, použij aplikační etapu")
+    require(read(LOCK)==inventory(),"Změna chráněných vstupů")
+    return task,state
+
+def tests_passed(results, required):
+    for name in required:
+        require(results.get(name)=="success","Chybí, selhal nebo přeskočen test "+name)
+
+def check_jobs(jobs, production):
+    expected={"build":["Build and test both variants","Test OpenSSL","Verify debug APK","Audit release manifest"],
+              "offline":["Run ReactiveCircus/","Verify the previous public APK" if production else "Verify offline speech engine"]}
+    if not production:
+        expected["build"].append("Mandatory learning regressions")
+    if production:
+        expected.update(sign=["Sign on isolated runner"],publish=["Verify the exact signed APK"])
+    tests_passed({j["name"]:j["conclusion"] for j in jobs},expected)
+    for name,prefixes in expected.items():
+        job=next(j for j in jobs if j["name"]==name)
+        for prefix in prefixes:
+            hits=[s["conclusion"] for s in job["steps"] if s["name"].startswith(prefix)]
+            require(hits==["success"],"Chybí povinný krok "+prefix)
+
+def baseline(release):
+    # This proves historical delivery only. The new APK always gets its own test.
+    tag=release["tag"]
+    require(re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+(?:-tts)?",tag),"Tag")
+    run="actions/runs/"+str(int(release["run"]))
+    info=api(run)
+    require(info["conclusion"]=="success" and info["head_branch"]=="main" and info["event"]=="push"
+            and info["path"]==".github/workflows/android.yml" and info["head_sha"]==release["commit"]
+            and api("commits/"+tag)["sha"]==info["head_sha"],"Nesouhlasí běh vydání")
+    check_jobs(api(run+"/jobs")["jobs"],True)
+    assets=api("releases/tags/"+tag)["assets"]
+    require(release["certificate_sha256"]==PIN and [a["digest"] for a in assets if a["name"]=="Spanelska-release.apk"]
+            ==["sha256:"+release["apk_sha256"]],"Nesouhlasí veřejný APK")
+    print("Ověřený základ",tag,info["html_url"],release["apk_sha256"])
+
+def audit(report, tree, points):
+    require(report["tree"]==tree and report["auditor"]=="Ferda" and report["decision"]=="PASS"
+            and report["findings"]==[],"Neuzavřený nebo cizí audit")
+    require(set(report["checks"])==set(points) and
+            all(isinstance(v,str) and v.strip() for v in report["checks"].values()),"Neúplný audit")
+
+def approval(task,tree,pr,comment):
+    require(comment["issue_url"]==f"https://api.github.com/repos/{REPO}/issues/{pr}","Jiná PR")
+    audit(parse(comment["body"]),tree,task["points"])
+    return f"{tree}:{pr}:{comment['id']}:"+sha(comment["body"].encode())
+
+def android(head,base,pr):
+    for _ in range(60):
+        runs=api(f"actions/workflows/android.yml/runs?event=pull_request&head_sha={head}")["workflow_runs"]
+        candidates=[r for r in runs if any(p["number"]==pr and p["base"]["sha"]==base for p in r["pull_requests"])]
+        if candidates and candidates[0]["status"]=="completed":
+            run=candidates[0]
+            require(run["conclusion"]=="success","Android CI")
+            check_jobs(api(f"actions/runs/{run['id']}/jobs")["jobs"],False)
+            return
+        time.sleep(20)
+    raise ValueError("Chybí Android CI")
+
+def main():
+    cmd=sys.argv[1]
+    if cmd=="inventory":
+        print(json.dumps(inventory(),indent=2,sort_keys=True))
+        return
+    require(cmd in ("check","verify","gate","proposal","route"),"Neznámý příkaz")
+    task,state=stage()
+    tree=git("rev-parse","HEAD^{tree}")
+    if cmd=="route":
+        print(task["kind"])
+        return
+    if cmd=="proposal":
+        pr,number=map(int,sys.argv[2:])
+        print(approval(task,tree,pr,api(f"issues/comments/{number}")))
+        return
+    print("FERS",task["id"],git("rev-parse","HEAD"),tree,flush=True)
+    subprocess.run([sys.executable,"-I","tools/check_database.py"],cwd=ROOT,check=True)
+    subprocess.run([sys.executable,"-I","-B","tests/test_fers.py"],cwd=ROOT,check=True)
+    if cmd=="check":
+        print("Místní kontroly prošly. Chybí nezávislé ověření.")
+        return
+    baseline(state["release"])
+    if cmd=="verify":
+        print("Strojové kontroly prošly. Čeká na vlastníka a audit.")
+        return
+    pin=os.environ.get("FERS_APPROVAL","")
+    require(re.fullmatch(r"[a-f0-9]{40}:[1-9][0-9]*:[1-9][0-9]*:[a-f0-9]{64}",pin),
+            "Chybí audit Ferdy a souhlas vlastníka FERS_APPROVAL")
+    _,pr,number,_=pin.split(":")
+    require((os.getenv("FERS_PR") or pr)==pr,"Audit patří k jiné PR")
+    change=api("pulls/"+pr)
+    require(change["base"]["ref"]=="main" and change["base"]["sha"]==task["base"]
+            and api("git/commits/"+change["head"]["sha"])["tree"]["sha"]==tree,"Nesouhlasí PR")
+    require(pin==approval(task,tree,int(pr),api("issues/comments/"+number)),"Neplatný souhlas vlastníka")
+    if os.getenv("GITHUB_EVENT_NAME")=="push":
+        require(change["merged"] and change["merge_commit_sha"]==git("rev-parse","HEAD"),"Neschválený merge")
+    if task["kind"]!="controls":
+        android(change["head"]["sha"],task["base"],int(pr))
+    print("HOTOVO",task["id"],tree,"předslučovací kontrola")
+
+if __name__=="__main__":
+    try:
+        main()
+    except Exception as exc:
+        sys.exit("BLOKOVÁNO: "+str(exc))
