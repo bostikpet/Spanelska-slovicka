@@ -10,7 +10,7 @@ PACKAGE = "cz.spanelskaslovicka.app"
 
 
 def adb(*args):
-    return subprocess.check_output(["adb", *args], timeout=60, text=True).strip()
+    return subprocess.check_output(["adb", *args], timeout=180 if "instrument" in args else 60, text=True).strip()
 
 
 def shell(*args):

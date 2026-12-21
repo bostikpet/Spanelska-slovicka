@@ -44,3 +44,9 @@ Platí pro celý repozitář. Před každou prací načti tento soubor, STATE.js
 - Ve všech jazycích, zdrojích a směrech používej společný offline výběr Distractors. Nikdy nedoplňuj volby náhodným textem z celé databáze. Zachovej překlady a původní ID, odděl náhodné pořadí tlačítek od deterministického výběru.
 - Vyluč doložené alternativy a synonyma i normalizované duplicity. Upřednostňuj podobnou délku, počet slov, typ a stavbu věty, dostupný slovní druh a související kontext. Při nedostatku možností zachovej pevné meze dle docs/SPEC.md a hledej další otázku.
 - Při změnách spusť tests/run_jvm.sh včetně skutečných dat v obou směrech a RegressionRunner s příkladem „Créeme.“. Změnu pravidel vyžádal vlastník, v obou kontrolách CI se mění pouze odpovídající otisk.
+
+## Závazné od 0.9.2
+- Obtížnost nových otázek odvozuj z úspěšnosti v daném zdroji, směru a režimu, stupně znalostí, počtu slov, stavby a doložitelné četnosti. Výskyt ve výukovém souboru není četnost v běžné řeči. Délka znaků nesmí rozhodovat o výukové obtížnosti.
+- Pro jedinečnost porovnávej zadání i překlady a jejich varianty napříč oběma směry. Neměň kvůli tomu stabilní ID. Nepřenášej automaticky stupeň mezi zdroji. U nabídek využívej známou osobu, čas, zápor a slovní druh bez oslabení vyloučení správných alternativ.
+- Zachovej volitelný text chybné odpovědi v místní historii a záloze. Rozlišuj Nevím, částečnou odpověď a opakovanou záměnu. Nácvik ani předčasné opakování nesmějí zvyšovat stupeň. Zachovej intervaly 1, 3, 7, 14, 30, 60 a 120 dní.
+- Při úpravách ověř AdaptiveTest, RegressionRunner včetně obnovy staršího formátu a všech šesti režimů každého zdroje, migraci přes předchozí APK a integritu původních dat. Vlastník vyžádal doplnění pravidel a vydání, proto se aktualizují kontrolní otisky a značka vydání v CI.

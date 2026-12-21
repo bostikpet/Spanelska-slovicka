@@ -68,3 +68,15 @@ Kontrola přes bash tests/run_jvm.sh načte v režimu čtení SQLite, Fiesta 1, 
 Kontrola nad verzí 564ff5c používá skutečný výběr Distractors a ID otázek v každém směru. U balíčků jsou alternativy součástí položky. Počítají se všechny lekce včetně nepřiřazených položek. Všechny položky prošly, tedy 32 025 směrových otázek v APK a dalších 62 v anglickém testovacím balíčku v2. Přesné počty ukládá STATE.json pod coverage091. Výsledek platí pro tento obsah. Pro psaní se podmínka tří možností neuplatňuje.
 
 Pro opakování nastav KOTLINC na kompilátor Kotlin, ANDROID_JAR na android.jar platformy 35 a JSON_JAR na org.json 20240303 pro JVM. Spusť bash tests/coverage/check.sh z kořene. U každé případné chybějící trojice kontrola navíc zkusí výběr bez filtru a hodnocení psané odpovědi. Aktualizace workflow pro vydání 0.9.1 mění vydávací značku, předchozí ověřený balíček a údaje vydání, podpis zůstává stejný.
+
+## Výuka od 0.9.2
+
+Úroveň pro nové položky vychází z posledních nejvýše 60 běžných výsledků pro daný výběr, směr a metodu. Správná odpověď má váhu 1, částečná 0,5, ostatní 0. Vyhlazenou úspěšnost násobíme součtem zkušenosti a dvojnásobku průměrného stupně známých položek. Zkušenost je počet výsledků v okně plus počet známých položek, nejvýše 120, děleno 12. Cíl postupně roste až k 18 bodům. Při dostatku kandidátů má plánované opakování 16 míst z 20. Prioritu dostávají opakované záměny. Termíny a ochrany Review se nemění.
+
+Počet slov, hranice vět, vybrané spojky a původní krátký seznam praktických výrazů určují odhad náročnosti. Mezi podobnými položkami se upřednostňují slova ve třech nebo více různých nových zadáních. Není k dispozici ověřený frekvenční slovník běžné řeči. Základní postup funguje i pro další balíčky. Odhad je hrubší u jazyků bez mezer a u jednotlivých slov. Gramatická pravidla pro češtinu, španělštinu a angličtinu využívají explicitní zájmena, vybrané slovesné tvary a zápory. Chybějící údaje nevytvářejí zákaz. Při výběru jsou normalizované podoby zadání i uznávaných odpovědí obsazené pro zbytek testu.
+
+Přesná shoda původních řetězců obecného slovníku a Fiesty zahrnuje 311 dvojic, z nich 59 je v jejich sjednocení jednoznačných v obou směrech. Tatoeba v původním zápisu nemá přesný překryv. Stejné řetězce negarantují shodný význam. Bez identifikátoru významu zůstává plán i úspěšnost oddělená. Společný index nadále vylučuje známé alternativy napříč zdroji.
+
+SQLite 3 přidává sloupec history.given a index bez přepisu řádků. Při chybě nebo částečné odpovědi se ukládá konkrétní vstup. Zálohy v1 a v2 bez pole dostanou null. Exporty uchovávejte soukromě. Dvě stejné normalizované chyby z nejvýše šesti posledních ostrých pokusů od poslední správné odpovědi ve stejném režimu jsou signálem záměny. Částečné odpovědi včetně drobných překlepů a Nevím se za záměnu nepovažují. Chybný text se nikdy nevkládá přímo do nabídek. Pouze zvýhodní již přípustnou možnost. Nácvik nemění plán ani odhad úspěšnosti.
+
+Úprava obou otisků chrání nová pravidla na žádost vlastníka. Vydávací postup ověřuje podpis a instalaci přes sestavení 74.
