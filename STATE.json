@@ -1,12 +1,12 @@
 {
   "previous_release": {
-    "tag": "v0.9.0",
-    "versionCode": 66,
-    "commit": "01002cfea284c478bb4fdeb46e1d7b4a78fa0b38",
-    "run": 50757342862,
+    "tag": "v0.9.1",
+    "versionCode": 74,
+    "commit": "ecd6de403d0e139c2584c0cf73bf6cd84b43669e",
+    "run": 50774401910,
     "signed": true,
-    "url": "https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.9.0/Spanelska-release.apk",
-    "apk_sha256": "d29931f57624c7cb4d69af5ae2b4b4583e1a481c76b077c75e9d1655e42576d7",
+    "url": "https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.9.1/Spanelska-release.apk",
+    "apk_sha256": "4c281b3f536d4c14ac0773483edcef9819a9254712c395fdd68d0b72fb50a694",
     "certificate_sha256": "6da88eaaeab04211c35c69ecbb5ce0c8e04fa241d5d13443acd0b2bdc4fe2be1"
   },
   "signing": {
@@ -19,7 +19,7 @@
     "owner_tool": "OpenSSL in Termux, no local JVM required",
     "source": "Owner confirmed external backup. Environment secrets and certificate pin verified by successful production signing job 156288661580."
   },
-  "branch": "adaptive-092",
+  "branch": "evidence-092",
   "update070": [
     "JVM passed: existing 20 checks + mixed quotas, unique selection, shuffle, grading, intervals. UI wiring pending.",
     "Data layer compiled against Android 35. SQLite migration fixture and dictionary hash passed. Backup v2, profile and practice need Android integration tests.",
@@ -28,17 +28,17 @@
     "PR 5 merged c082686: Android CI 50653697883 passed including emulator API 30, all six modes, rollback, v1/v2, isolated database transfer and process restart. Guard 50653697906 passed.",
     "Production CI 50654420027 and guard 50654420038 passed on main. API 30 offline upgrade over original signed v0.6.0 retained profile and test progress. Verified public APK checksum, signatures v1/v2/v3, previous certificate, dictionary bytes and tag after download."
   ],
-  "next": "Verify CI, v0.9.1 signed upgrade and release",
+  "next": "Next versionCode > 77, upgrade from v0.9.2.",
   "phase": 6,
-  "status": "0.9.2 candidate",
+  "status": "published_v0.9.2",
   "release": {
-    "tag": "v0.9.1",
-    "versionCode": 74,
-    "commit": "ecd6de403d0e139c2584c0cf73bf6cd84b43669e",
-    "run": 50774401910,
+    "tag": "v0.9.2",
+    "versionCode": 77,
+    "commit": "31254e123dc8ee4d49e594f735fd28bceb006a1e",
+    "run": 50804494677,
     "signed": true,
-    "url": "https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.9.1/Spanelska-release.apk",
-    "apk_sha256": "4c281b3f536d4c14ac0773483edcef9819a9254712c395fdd68d0b72fb50a694",
+    "url": "https://github.com/bostikpet/Spanelska-slovicka/releases/download/v0.9.2/Spanelska-release.apk",
+    "apk_sha256": "2a2f016ea54f0ba11feddf0cd4bf52ffa03c7c95435d98c24c9dc2c7ff5494ef",
     "certificate_sha256": "6da88eaaeab04211c35c69ecbb5ce0c8e04fa241d5d13443acd0b2bdc4fe2be1"
   },
   "not_verified": [
@@ -117,6 +117,20 @@
   ],
   "adaptive092": [
     "JVM adaptive ranking, grammar and duplicate checks passed, 366-day simulation gave nine advances",
-    "SDK 35 compiled SQLite v3 migration, backup compatibility and Android tests for 5 sources"
+    "SDK 35 compiled SQLite v3 migration, backup compatibility and Android tests for 5 sources",
+    "JVM 366 days: 0 1 4 11 25 55 115 235 355, next due 475. No missing triples across 32087 cases.",
+    "PR 50802806579 API 30 offline 30 combinations, mistakes, backup, uniqueness checks passed. Production 50804494677 signed upgrade over build 74 and publish passed. Public APK checksum, certificate, assets, version and tag verified."
+  ],
+  "coverage092": [
+    "general es-cs 0/11611",
+    "fiesta_1 es-cs 0/1357",
+    "tatoeba_phrases_es_cs es-cs 0/2408",
+    "general cs-es 0/12884",
+    "fiesta_1 cs-es 0/1357",
+    "tatoeba_phrases_es_cs cs-es 0/2408",
+    "pack_en_demo en-cs 0/25",
+    "pack_en_reader en-cs 0/6",
+    "pack_en_demo cs-en 0/25",
+    "pack_en_reader cs-en 0/6"
   ]
 }
