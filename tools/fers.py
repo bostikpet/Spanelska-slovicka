@@ -124,6 +124,9 @@ def stage():
         require(not git("diff","--name-only",state["release"]["commit"],"HEAD","--",
                         "app","database","settings.gradle.kts","build.gradle.kts"),
                 "Od posledního vydání se změnily vstupy APK, použij aplikační etapu")
+    for bug, case in read("fers/regressions.json").items():
+        require(case["test"] in read(LOCK) and case["assertion"].strip() and
+                case["assertion"] in (ROOT/case["test"]).read_text(),"Chybí regrese "+bug)
     require(read(LOCK)==inventory(),"Změna chráněných vstupů")
     return task,state
 
@@ -171,14 +174,28 @@ def approval(task,tree,pr,comment):
     audit(parse(comment["body"]),tree,task["points"])
     return f"{tree}:{pr}:{comment['id']}:"+sha(comment["body"].encode())
 
-def android(head,base,pr):
+def scope_proof(jobs, annotations, pr, base, tree):
+    tests_passed({j["name"]:j["conclusion"] for j in jobs},["scope"])
+    require([a["message"] for a in annotations if a["message"].startswith("FERS-INPUT ")]
+            ==[f"FERS-INPUT {pr} {base} {tree}"],"Chybí shodný důkaz rozsahu")
+
+def android(head,base,pr,tree,kind):
     for _ in range(60):
         runs=api(f"actions/workflows/android.yml/runs?event=pull_request&head_sha={head}")["workflow_runs"]
-        candidates=[r for r in runs if any(p["number"]==pr and p["base"]["sha"]==base for p in r["pull_requests"])]
+        candidates=[r for r in runs if r["head_sha"]==head and r["event"]=="pull_request"
+                    and r["path"]==".github/workflows/android.yml"]
         if candidates and candidates[0]["status"]=="completed":
             run=candidates[0]
             require(run["conclusion"]=="success","Android CI")
-            check_jobs(api(f"actions/runs/{run['id']}/jobs")["jobs"],False)
+            jobs=api(f"actions/runs/{run['id']}/jobs")["jobs"]
+            scope_job=next(j for j in jobs if j["name"]=="scope")
+            scope_proof(jobs,api(f"check-runs/{scope_job['id']}/annotations"),pr,base,tree)
+            if kind!="controls":
+                check_jobs(jobs,False)
+            else:
+                require(all(j["conclusion"]=="skipped" for j in jobs if j["name"] in ("build","sign","offline","publish")),
+                        "Nečekané sestavení APK")
+            print("PR evidence",run["html_url"])
             return
         time.sleep(20)
     raise ValueError("Chybí Android CI")
@@ -208,6 +225,8 @@ def main():
     if cmd=="verify":
         print("Strojové kontroly prošly. Čeká na vlastníka a audit.")
         return
+    require(os.getenv("GITHUB_ACTIONS")=="true" and os.getenv("GITHUB_REPOSITORY")==REPO,
+            "Konečný výsledek vzniká jen v GitHub Actions")
     pin=os.environ.get("FERS_APPROVAL","")
     require(re.fullmatch(r"[a-f0-9]{40}:[1-9][0-9]*:[1-9][0-9]*:[a-f0-9]{64}",pin),
             "Chybí audit Ferdy a souhlas vlastníka FERS_APPROVAL")
@@ -219,12 +238,14 @@ def main():
     require(pin==approval(task,tree,int(pr),api("issues/comments/"+number)),"Neplatný souhlas vlastníka")
     if os.getenv("GITHUB_EVENT_NAME")=="push":
         require(change["merged"] and change["merge_commit_sha"]==git("rev-parse","HEAD"),"Neschválený merge")
-    if task["kind"]!="controls":
-        android(change["head"]["sha"],task["base"],int(pr))
+    android(change["head"]["sha"],task["base"],int(pr),tree,task["kind"])
     print("HOTOVO",task["id"],tree,"předslučovací kontrola")
 
 if __name__=="__main__":
     try:
         main()
     except Exception as exc:
-        sys.exit("BLOKOVÁNO: "+str(exc))
+        print("BLOKOVÁNO: "+str(exc),file=sys.stderr)
+        if os.getenv("GITHUB_ACTIONS")=="true":
+            print("::error::FERS blokuje dokončení. Viz log kontroly a docs/FERS.md.")
+        sys.exit(1)

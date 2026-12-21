@@ -12,6 +12,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      checks: read
       pull-requests: read
       issues: read
     outputs:
@@ -23,11 +24,13 @@ jobs:
           persist-credentials: false
       - id: route
         env:
+          FERS_PR: ${{ github.event.pull_request.number }}
           FERS_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
           kind=$(python3 -I tools/fers.py route)
           echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "::notice::FERS-INPUT $FERS_PR $FERS_BASE $(git rev-parse 'HEAD^{tree}')"
       - name: Require independent acceptance before production build
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:

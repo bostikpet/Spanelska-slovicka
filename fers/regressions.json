@@ -1,0 +1,54 @@
+{
+  "REG-01": {
+    "test": "tests/test_signing.py",
+    "assertion": "def test_short_write_and_exclusive_creation"
+  },
+  "REG-02": {
+    "test": "tests/test_signing.py",
+    "assertion": "def test_failed_write_cleanup"
+  },
+  "REG-03": {
+    "test": "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt",
+    "assertion": "check(!source.answer("
+  },
+  "REG-04": {
+    "test": "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt",
+    "assertion": "check(target.exportData().toString() == prior"
+  },
+  "REG-05": {
+    "test": "tests/AdaptiveTest.kt",
+    "assertion": "check(ids.size==2"
+  },
+  "REG-06": {
+    "test": "tests/AdaptiveTest.kt",
+    "assertion": "check(Review.update(p,Result.CORRECT,day)==p)"
+  },
+  "REG-07": {
+    "test": "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt",
+    "assertion": "check(source.confusion(id,mode)==Session.match(wrong))"
+  },
+  "REG-08": {
+    "test": "tests/DistractorsTest.kt",
+    "assertion": "if (r[2]==\"Créeme.\")"
+  },
+  "REG-09": {
+    "test": "tests/offline_apk.py",
+    "assertion": "raise RuntimeError(\"Unexpected speaker before grading\")"
+  },
+  "REG-10": {
+    "test": "tests/offline_apk.py",
+    "assertion": "raise RuntimeError(\"Soft keyboard not visible\")"
+  },
+  "REG-11": {
+    "test": "tests/test_fers.py",
+    "assertion": "def test_real_skipped_and_failed"
+  },
+  "REG-12": {
+    "test": "tests/test_fers.py",
+    "assertion": "def test_unapproved_change"
+  },
+  "REG-13": {
+    "test": "tests/test_fers.py",
+    "assertion": "def test_stale_evidence"
+  }
+}

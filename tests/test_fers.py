@@ -82,11 +82,39 @@ class GateTests(unittest.TestCase):
         for path in ("app/src/main/AndroidManifest.xml","database/slovicka.sqlite","tests/offline_apk.py","app/build.gradle.kts"):
             self.assertEqual(fers.scope([path,"README.md"]),"application")
 
+    def test_stale_evidence(self):
+        jobs=[dict(name="scope",conclusion="success")]
+        notes=[dict(message="FERS-INPUT 1 base tested")]
+        fers.scope_proof(jobs,notes,1,"base","tested")
+        for args in [(2,"base","tested"),(1,"old","tested"),(1,"base","new")]:
+            self.assertRaises(ValueError,fers.scope_proof,jobs,notes,*args)
+
+    def test_missing_regression(self):
+        self.task["fixes"]={next(iter(self.task["points"])):"README.md"}
+        self.assertRaises(ValueError,self.validate)
+
+    def test_release_identity(self):
+        import subprocess
+        import tempfile
+        workflow=(fers.ROOT/".github/workflows/android.yml").read_text()
+        commands=[line.strip() for line in workflow.splitlines() if line.strip().startswith('echo "$TESTED  ')]
+        self.assertEqual(len(commands),3)
+        with tempfile.TemporaryDirectory() as work:
+            for cmd in commands:
+                where=cmd.split("  ")[1].split('"')[0].replace("$RUNNER_TEMP/", "")
+                file=Path(work)/where
+                file.parent.mkdir(exist_ok=True)
+                for data in [b"tested",b"changed"]:
+                    file.write_bytes(data)
+                    result=subprocess.run(["bash","-eu","-o","pipefail","-c",cmd],cwd=work,
+                        env={"TESTED":fers.sha(b"tested"),"RUNNER_TEMP":work},capture_output=True)
+                    self.assertEqual(result.returncode==0,data==b"tested")
+
     def test_duplicate_key(self):
         self.assertRaises(ValueError,fers.parse,'{"S01":true,"S01":false}')
 
 if __name__=="__main__":
     suite=unittest.defaultTestLoader.loadTestsFromTestCase(GateTests)
     count=suite.countTestCases()
-    fers.require(count>=13,"Chybí povinné regrese")
+    fers.require(count>=16,"Chybí povinné regrese")
     enforce(unittest.TextTestRunner(verbosity=2).run(suite),count)
