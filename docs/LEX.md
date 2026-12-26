@@ -157,3 +157,38 @@ rozdíl vůči R5. Ochrana se vztahuje na obecný slovník, ostatní zdroje se n
 - Jazyková kontrola R6 teprve čeká na Ferdu. Soukromý vzorek 150 + 150
   (semena 937141 a 937142) vynechává zadání předchozích vzorků R3 až R5.
   Potřeba alespoň 294 správných překladů a 285 kvalitních trojic z 300.
+
+## R7 · cílená oprava podle posudku R6 z 26. 12. 2026
+
+Výchozí 493a4f3. R6 překlady 288/7/5, trojice 274/5/21 (vyhovuje/chyba/sporné).
+Kontrola původních 300 řádků podle ID, směru, zadání a možností. 298 zadání
+zůstalo v aktivní sadě, 24 z nich má jinou množinu možností. Dvě původní
+otázky nemají v R7 aktivní protějšek. Nezapočítávat je jako úspěchy.
+
+- 28 buey znamená vůl, býk zůstává u toro. 44 avergonzarse a 54 convertirse
+  vyžadují stydět se a proměnit se. 83 despotricar je nadávat nebo spílat,
+  samotné křičení nestačí. 215 soustředit patří ke concentrar a soustředit se
+  ke concentrarse. 282 pestañear je mrkat nebo zamrkat. Mhouřit vyžaduje
+  jiné zadání (entrecerrar los ojos), které nebylo do chráněné sady přidáno.
+  294 vanilka je vainilla. Nestandardní vanilla se uchovává jen pro historii.
+- 21 ji je španělský název řeckého χ (české chí), srovnává se s písmeny.
+  112 bez kontextu volíme hierro = železo a herradura = podkova.
+  211 bujný lze použít o temperamentu, k impetuoso zůstává impulzivní
+  a přibývá prudký. 220 programa je program či pořad, vysílání je emisión.
+  287 u torito se nepodařilo doložit konkrétní ptačí druh. Obě ptačí vazby
+  jsou mimo aktivní testy, ponechán význam býček. Druhové určení zůstává otevřené.
+- 74 a 252 opraven slovní druh podle významu osoby. U 43, 74 a 252 se vybírají
+  další osoby, 66 a 118 abstraktní pojmy. 111 roer = hryzat či hlodat,
+  odstraněna technická předpona. 113 příjice zůstává uznávaným synonymem
+  syfilis, jako matoucí neobvyklý výraz se nepoužívá za chybnou možnost.
+- 277 soldar může spojovat svařením, 292 agregar může znamenat přidání.
+  U samotných zadání spojit a zahrnout se proto nenabízejí jako chyby.
+  U soldar přidáno svařit. Stejná ochrana před kontextovou nejednoznačností
+  u 8 požádat, 98 detekovat, 152 malvado a 286 apuñalar. U 163 jde o dva
+  různé postupy, ale rozdíl by testoval i odbornou znalost. Tyto kontextové
+  vazby nejsou automaticky přidávány jako obecná synonyma.
+
+8 292 aktivních ES výrazů, všech 999 chráněných, 11 746 dvojic. Zipf 2,50 beze změny.
+Zachovány předchozí revize pro historii. Nový soukromý vzorek 150 + 150 ze
+seřazených zadání s trojicí, semena 946720/946721, předchozí zadání vynechána.
+Hranice 294/300 a 285/300 musí ověřit Ferda na novém vzorku.

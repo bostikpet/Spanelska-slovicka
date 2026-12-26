@@ -99,12 +99,13 @@ class RegressionRunner : Instrumentation() {
             check(old in before && replacement !in before)
             val keys=store.lexicon.lex.terms.map { it.es }.distinct().sorted()
             check(keys.joinToString("\n",postfix="\n").byteInputStream().sha256()==
-                "fdf6d58de411c5f9932031e6897cc3d6b83708d48e0597fcfd4c5f7d48315da0")
+                "a4b2a4dd09c788c9cd64399433c4933bb1176f99c73946ec7d0d3c25675629a3")
             check("espectrómetro de masas" !in keys && "tocaya" !in keys)
             check(store.lookup("024d3828f23611304b1d172b",false)?.prompt=="espectrómetro de masas")
             val bands=JSONArray()
             val priorKeys=ctx.assets.open("lex-r6.txt").bufferedReader().use { it.readLines() }
-            (keys + priorKeys).take(10612).forEachIndexed { i,key -> bands.put(JSONArray().put(key).put(if(i<2487) 2 else 1)) }
+            check("vanilla" !in keys && "vainilla" in keys)
+            (keys + "vanilla" + priorKeys).take(10612).forEachIndexed { i,key -> bands.put(JSONArray().put(key).put(if(i<2487) 2 else 1)) }
             val lex=JSONObject().put("base",store.lexicon.version).put("version",1)
                 .put("source","synthetic").put("license","CC0").put("changes",JSONArray()).put("bands",bands)
             val data=JSONObject().put("format",1).put("lex",lex).toString().toByteArray()

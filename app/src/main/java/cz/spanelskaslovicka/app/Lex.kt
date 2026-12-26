@@ -168,6 +168,24 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
             })
     }
 
+    // R7 review. Exact pairs allow unrelated senses and profile edits to survive.
+    private val withdrawn = setOf("buey" to "býk", "vanilla" to "vanilka",
+        "torito" to "holoubek pruhokrídlý")
+    private val corrected = mapOf(
+        ("avergonzarse" to "stydět") to "stydět se",
+        ("convertirse" to "proměnit") to "proměnit se",
+        ("concentrarse" to "soustředit") to "soustředit se",
+        ("despotricar" to "křičet") to "nadávat",
+        ("despotricar" to "rozkřikovat se") to "spílat",
+        ("pestañear" to "mhouřit") to "mrkat",
+        ("roer" to "t cs hryzat") to "hryzat",
+        ("hierro" to "podkova") to "železo",
+        ("programa" to "vysílání") to "pořad",
+        ("torito" to "holoubek pikui") to "býček"
+    )
+    private val additional = mapOf("emisión" to "vysílání", "impetuoso" to "prudký",
+        "soldar" to "svařit", "pestañear" to "zamrkat")
+
     val terms: List<Term>
     val revised = linkedMapOf<String,Revision>()
     val affected = hashSetOf<Pair<String,String>>()
@@ -237,14 +255,44 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
             revisions(r5,affected,previous)
             archived.putAll(previous)
         }
-        terms = r5.filterNot { t ->
+        val r6 = r5.filterNot { t ->
             (t.es in reduction).also { removed -> if (removed) mark(t) }
         }
+        // Save R6 identities before changing either side of an answer set.
+        val beforeReview = affected.toSet()
+        terms = buildList {
+            for (t in r6) {
+                val key = t.es to t.cs
+                if (key in withdrawn) {
+                    mark(t)
+                    continue
+                }
+                val next = when {
+                    key in corrected -> t.copy(cs=corrected.getValue(key))
+                    t.es=="bromista" || key==("intelectual" to "intelektuál") ->
+                        t.copy(esPos=listOf("n"),csPos=listOf("n"))
+                    else -> t
+                }
+                if (next.cs!=t.cs) { mark(t); mark(next) }
+                add(next)
+            }
+            for ((es,cs) in additional) {
+                val model=r6.firstOrNull { it.es==es } ?: continue
+                if (none { it.es==es && it.cs==cs }) {
+                    val extra=model.copy(cs=cs)
+                    mark(extra)
+                    add(extra)
+                }
+            }
+        }
+        val historical=linkedMapOf<String,Revision>()
+        revisions(r6,beforeReview,historical)
+        archived.putAll(historical)
         require(terms.distinctBy { it.es to it.cs }.size==terms.size)
         val words = terms.mapTo(hashSetOf()) { it.es }
         val activeBands = frequency.filterKeys { it in words }.toMutableMap()
         if (frequency.isNotEmpty()) {
-            require(frequency.keys.all { it in words || it in archive || it in reduction } &&
+            require(frequency.keys.all { it in words || it in archive || it in reduction || (it=="vanilla" && r6.any { t -> t.es==it }) } &&
                 activeBands.size*10 >= words.size*9 && frequency.values.all { it in 1..2 })
             // Older packs predate the separate feminine entry (Wordfreq Zipf 1.98).
             if ("tocaya" in words) activeBands.putIfAbsent("tocaya",1)

@@ -134,6 +134,32 @@ internal class Distractors(private val language: String) {
         return cost + a.grammar.penalty(b.grammar)
     }
 
+    // Ambiguous in a bare prompt. Never promote even a repeated confusion to a wrong button.
+    private val ambiguous = when (language) {
+        "es" -> mapOf("spojit" to "soldar", "zahrnout" to "agregar", "hnusný" to "malvado",
+            "zranit" to "apuñalar", "dezinfikovat" to "esterilizar")
+        "cs" -> mapOf("exhortar" to "požádat", "observar" to "detekovat")
+        else -> emptyMap()
+    }
+
+    // Constrain the reviewed senses, not other meanings of the same words.
+    private val peers = when (language) {
+        "cs" -> mapOf(
+            "ji" to setOf("fí","pí","psí","tau","alfa","beta","gama"),
+            "dramaturgo" to peopleCs, "bromista" to peopleCs,
+            "sexualidad" to abstractCs, "ilegalidad" to abstractCs)
+        "es" -> mapOf("intelektuál" to setOf("historiador","novelista","periodista","arquitecto",
+            "escritor","profesor","compositor","activista","violinista"))
+        else -> emptyMap()
+    }
+
+    private companion object {
+        val peopleCs = setOf("komisař","historik","herec","učitel","novinář","houslista","spisovatel",
+            "architekt","klavírista","hudebník","pianista","profesor","dramatik","skladatel","básník")
+        val abstractCs = setOf("identita","realita","aktivita","autorita","kapacita","intenzita",
+            "stabilita","kriminalita","sexualita","ilegalita","duplicita","nervozita","kvalita")
+    }
+
     /** Order is stable. Session.choices separately randomizes the button positions. */
     fun select(source: String, prompt: String, correct: String, accepted: Collection<String>, confusion: String? = null): List<String> {
         val pool = sources[source] ?: return emptyList()
@@ -143,6 +169,14 @@ internal class Distractors(private val language: String) {
             setOfNotNull(promptHint[Session.match(prompt) to target.id]) else targetPos
         val blocked = accepted.mapTo(hashSetOf(),::key)
         blocked.add(target.id)
+        val general = source=="general"
+        val promptKey = Session.match(prompt)
+        val cohort = if (general) peers[promptKey] else null
+        if (general) {
+            ambiguous[promptKey]?.let { blocked.add(key(it)) }
+            // Valid medical synonym, but too obscure as a distractor.
+            if (language=="cs") blocked.add("příjice")
+        }
         if (language=="cs" && source=="general" && target.id in listOf("batata","batáta")) {
             blocked.add("batata")
             blocked.add("batáta")
@@ -164,7 +198,7 @@ internal class Distractors(private val language: String) {
                 for (n in if (distance==0) listOf(count) else listOf(count-distance,count+distance)) {
                     for (candidate in groups[n].orEmpty()) {
                         if (candidate.size > target.size + maxOf(4,target.size*2/3)) break
-                        if (candidate.id in blocked) continue
+                        if (candidate.id in blocked || (cohort!=null && candidate.id !in cohort)) continue
                         val base = score(target,candidate,targetPos,preferred)
                         val cost = if (candidate.id==confused && base<2000) base-65 else base
                         if (cost < bestCost || (cost==bestCost && cost!=Int.MAX_VALUE &&
