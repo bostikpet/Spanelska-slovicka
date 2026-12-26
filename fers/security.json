@@ -1,0 +1,296 @@
+{
+  "base": "dd407a02d549636dee5b997449e545d52223e099",
+  "tools": [
+    {
+      "name": "ReactiveCircus/android-emulator-runner",
+      "version": "a421e43855164a8197daf9d8d40fe71c6996bb0d",
+      "source": "https://github.com/ReactiveCircus/android-emulator-runner",
+      "purpose": "android-emulator-runner",
+      "permissions": "job token per locked workflow",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "actions/checkout",
+      "version": "11d5960a326750d5838078e36cf38b85af677262",
+      "source": "https://github.com/actions/checkout",
+      "purpose": "checkout",
+      "permissions": "job token per locked workflow",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "actions/download-artifact",
+      "version": "37930b1c2abaa49bbe596cd826c3c89aef350131",
+      "source": "https://github.com/actions/download-artifact",
+      "purpose": "download-artifact",
+      "permissions": "job token per locked workflow",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "actions/setup-java",
+      "version": "cf277c60eb25467037889841efdb72551f06f6c3",
+      "source": "https://github.com/actions/setup-java",
+      "purpose": "setup-java",
+      "permissions": "job token per locked workflow",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "actions/upload-artifact",
+      "version": "b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+      "source": "https://github.com/actions/upload-artifact",
+      "purpose": "upload-artifact",
+      "permissions": "job token per locked workflow",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "actions/upload-artifact",
+      "version": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "source": "https://github.com/actions/upload-artifact",
+      "purpose": "upload-artifact",
+      "permissions": "job token per locked workflow",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "gradle/actions/setup-gradle",
+      "version": "ed408507eac070d1f99cc633dbcf757c94c7933a",
+      "source": "https://github.com/gradle/actions",
+      "purpose": "setup-gradle",
+      "permissions": "job token per locked workflow",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "python3",
+      "version": "runner image (unresolved)",
+      "source": "https://github.com/actions/runner-images",
+      "purpose": "CI",
+      "permissions": "job sandbox",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "gh",
+      "version": "runner image (unresolved)",
+      "source": "https://github.com/actions/runner-images",
+      "purpose": "CI",
+      "permissions": "job sandbox",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "git",
+      "version": "runner image (unresolved)",
+      "source": "https://github.com/actions/runner-images",
+      "purpose": "CI",
+      "permissions": "job sandbox",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "Java",
+      "version": "runner image (unresolved)",
+      "source": "https://github.com/actions/runner-images",
+      "purpose": "CI",
+      "permissions": "job sandbox",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "Android SDK",
+      "version": "runner image (unresolved)",
+      "source": "https://github.com/actions/runner-images",
+      "purpose": "CI",
+      "permissions": "job sandbox",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "apksigner",
+      "version": "runner image (unresolved)",
+      "source": "https://github.com/actions/runner-images",
+      "purpose": "CI",
+      "permissions": "job sandbox",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "Gradle",
+      "version": "8.14.4",
+      "source": "https://services.gradle.org",
+      "purpose": "build/test",
+      "permissions": "workspace, network",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "AGP",
+      "version": "8.7.3",
+      "source": "https://maven.google.com",
+      "purpose": "build/test",
+      "permissions": "workspace, network",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "Kotlin Gradle plugin",
+      "version": "2.0.21",
+      "source": "https://plugins.gradle.org",
+      "purpose": "build/test",
+      "permissions": "workspace, network",
+      "sha256": null,
+      "status": "blocked",
+      "approval": null
+    },
+    {
+      "name": "junit:junit",
+      "version": "4.13.2",
+      "source": "https://repo.maven.apache.org",
+      "purpose": "build/test",
+      "permissions": "workspace, network",
+      "sha256": null,
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "Kotlin compiler",
+      "version": "2.0.21",
+      "source": "https://github.com/JetBrains/kotlin",
+      "purpose": "JVM tests",
+      "permissions": "workspace",
+      "sha256": "0352c0a45bd22f80f6b26e485cd04da8047baa5de54865281fb9f89a4a7bcf2a",
+      "status": "pending",
+      "approval": null
+    },
+    {
+      "name": "eSpeak",
+      "version": "1.52.0",
+      "source": "https://github.com/espeak-ng/espeak-ng",
+      "purpose": "TTS tests",
+      "permissions": "emulator",
+      "sha256": "741b46abf84d843f9b0cce80136f60ffee9b9fe591601b9701aa2a9ff99c9ddf",
+      "status": "pending",
+      "approval": null
+    }
+  ],
+  "skills": [],
+  "files": {
+    ".github/CODEOWNERS": "030a30e119de05fd8e3cbf5908c47c56eea1ad20ea7692c1e238945a4da74239",
+    ".github/workflows/android.yml": "67e9866e094f810ac67fa6edcfd9ffe568cb3bc259180f34b9dcf69df3aed9a8",
+    ".github/workflows/project-rules-guard.yml": "138b9997bae97eec4c472bf3c276666bbf1fd380f4a692325229fbc3e94ee0e9",
+    "app/build.gradle.kts": "442b0e7753d0422797ff2671aeb20337c8b5d58f420d333de7b102209f1df5e6",
+    "build.gradle.kts": "50425357e4449207a6e3098fa4f4dc66864a870859025051fc809589ddb858df",
+    "settings.gradle.kts": "ee9833976be17ec1125161dc2afc56b1669afff84b0133fcf50a53371265fa14",
+    "tests/choice_data.py": "f99df599bc337ff31105c5a23cc8fecb6a3a167bae47fd507f106b604b0261ff",
+    "tests/coverage/check.sh": "69b5d9c460ffad20288dbeaced861a245cecf8e16786bd73d7ce49bcd1e727d6",
+    "tests/offline_apk.py": "588a8a17f00e6d0553432e2d3a11d41af17ccc2aa52315b9660e40bde075747d",
+    "tests/run_jvm.sh": "710b3b315f58dbd8bcc199340e98202e7bf52316ff3abf0b81f731f2d20eb42a",
+    "tests/test_fers.py": "5cb748543edfe7576364dc9405388e35e19221c92c17023c0054df9651be47f2",
+    "tests/test_signing.py": "e823996e2727db080f6cee2acf2c2d2adb7108c09586f9cd3e4c69d5fdeec237",
+    "tools/audit_ts.py": "c3e41b2381f40e2f045a04a65073ac6da660f5128a88e4129cef72e6512e2103",
+    "tools/check_database.py": "7f474606c66093edd1a59096407a873890b271a50ebe8d60e31e75326455fb39",
+    "tools/fers.py": "516157c21de1acb97964f2f0dfded2700c766524386a2e45d6c385c1bebf444f",
+    "tools/setup_signing.py": "6b423019a91665ba0cae06be17d183e8b88799c7f1966c66c83c7cc615f8647a",
+    "tools/sign_release.py": "d8ed73f0479102326217f968a937744fd04585e0116fabf9e810ace32a4644e4",
+    "tools/tatoeba_ids.py": "a47ab1e415e2ddd2ee76f3e5366f7b2031d0f1aa0dc4c51de104d0be6a691d7b"
+  },
+  "self": [
+    "fers/security.py"
+  ],
+  "exceptions": {
+    ".github/workflows/android.yml": [
+      "SEC-04"
+    ]
+  },
+  "legacyWrite": [],
+  "quarantine": [
+    "A01",
+    "A02",
+    "A03",
+    "A04",
+    "A05",
+    "A06"
+  ],
+  "independentReview": null,
+  "report": {
+    "standard": "FERS 1.1 SECURITY",
+    "history": [
+      "2026-12-23 approved scope",
+      "2026-12-26 A static review",
+      "B proposed controls",
+      "C independent verification pending"
+    ],
+    "findings": [
+      {
+        "id": "A01",
+        "severity": "medium",
+        "location": "Settings/Actions",
+        "evidence": "Workflow permissions API 403, Dependabot disabled",
+        "recommendation": "Owner review on Android, enable alerts after consent",
+        "status": "unverified"
+      },
+      {
+        "id": "A02",
+        "severity": "medium",
+        "location": "GitHub-hosted runner",
+        "evidence": "No Gradle wrapper tracked. Hosted SDK, OS tools and transitive content not independently verified",
+        "recommendation": "Review runner image, dependency verification and SBOM before approval",
+        "status": "risk"
+      },
+      {
+        "id": "A03",
+        "severity": "medium",
+        "location": "build.gradle.kts:3",
+        "evidence": "Kotlin Gradle plugin 2.0.21 GHSA-r937-wjx7-w2jp. CI cache disabled. No match for AGP 8.7.3 or JUnit 4.13.2 in queried GHSA.",
+        "recommendation": "Keep cache isolated. Validate fixed stable plugin before build.",
+        "status": "confirmed"
+      },
+      {
+        "id": "A04",
+        "severity": "high",
+        "location": ".github/workflows/android.yml",
+        "evidence": "Seven tag references including checkout with persisted credentials before patch",
+        "recommendation": "Pinned and disabled checkout persistence. Review actions independently.",
+        "status": "confirmed"
+      },
+      {
+        "id": "A05",
+        "severity": "medium",
+        "location": "app/src/main/AndroidManifest.xml",
+        "evidence": "No uses-permission. Launcher exported, backup false, offline TTS queries. Runtime voice, user exports and device storage not verified.",
+        "recommendation": "Device review before release.",
+        "status": "unverified"
+      },
+      {
+        "id": "A06",
+        "severity": "medium",
+        "location": "android-release",
+        "evidence": "main deployment policy, sign permissions empty, publish contents write. Required project-rules-guard and code owner review. Secret values not accessed.",
+        "recommendation": "Confirm owner-only approval variable and environment administration.",
+        "status": "risk"
+      }
+    ],
+    "historyBlobs": 354,
+    "secretMatches": 0,
+    "next": "Ferda review, owner isolation and approvals. Resolve quarantine before release."
+  }
+}
