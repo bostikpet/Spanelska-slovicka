@@ -164,6 +164,33 @@ internal object Packages {
         return key
     }
 
+    // Data only. No SQL, arbitrary file names or executable content in a dictionary update.
+    internal fun lex(profile: JSONObject, base: List<Term>, hash: String, archive: Set<String>, reduction: Set<String>): Lex {
+        if (!profile.has("lex")) return Lex(base,archive=archive,reduction=reduction)
+        val data=profile.getJSONObject("lex")
+        require(data.length()==6 && data.get("base")==hash && (data.get("version") as Int)>0)
+        text(data.get("source"),256)
+        text(data.get("license"),4096)
+        val corrections=data.getJSONArray("changes")
+        val bands=data.getJSONArray("bands")
+        require(corrections.length()<=256 && bands.length()<=20000 &&
+            corrections.length()+bands.length()>0 && data.toString().toByteArray().size<=LIMIT)
+        val changes=linkedMapOf<Pair<String,String>,String>()
+        for (i in 0 until corrections.length()) {
+            val row=corrections.getJSONArray(i)
+            require(row.length()==3)
+            val key=text(row.get(0),128) to text(row.get(1),128)
+            val value=text(row.get(2),128)
+            require(Session.match(value).isNotBlank() && value!=key.second && changes.put(key,value)==null)
+        }
+        val frequency=hashMapOf<String,Int>()
+        for (i in 0 until bands.length()) {
+            val row=bands.getJSONArray(i)
+            require(row.length()==2 && frequency.put(text(row.get(0),128),row.get(1) as Int)==null)
+        }
+        return Lex(base,changes,frequency,archive,reduction)
+    }
+
     fun validate(profile: JSONObject): Map<String,JSONObject> {
         if (!profile.has("packages")) return emptyMap()
         val catalog = profile.getJSONArray("packages")
@@ -182,7 +209,13 @@ internal object Packages {
     }
 
     fun importZip(profile: JSONObject, input: InputStream): JSONObject {
-        val incoming = parse(payload(input)).list("sources",64)
+        val root=parse(payload(input))
+        if (root.has("lex")) {
+            val layer=root.getJSONObject("lex")
+            require((layer.get("version") as Int) > (profile.optJSONObject("lex")?.getInt("version") ?: 0))
+            return JSONObject(profile.toString()).put("lex",layer)
+        }
+        val incoming = root.list("sources",64)
         val updated = JSONObject(profile.toString())
         val merged = linkedMapOf<String,JSONObject>()
         val existing = updated.optJSONArray("packages") ?: JSONArray()

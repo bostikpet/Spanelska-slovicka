@@ -1600,6 +1600,116 @@
         "fers/security.json",
         "docs/FERS.md"
       ]
+    },
+    {
+      "id": "LEX-01",
+      "source": "LEX-1",
+      "status": "required",
+      "acceptance": "Minimálně 8000 aktivních ES výrazů. Wordfreq Zipf ≥ 2,50 nebo chráněná výjimka, zachovat všech 999 chráněných hesel R5. Pokrytí alespoň 90 %, adaptivní výběr 8/7/4/1 bez odsouvání opakovaných chyb.",
+      "evidence": [
+        "docs/LEX.md",
+        "tests/LexTest.kt",
+        "tests/DistractorsTest.kt",
+        "tests/lex-protected.txt"
+      ],
+      "related": [
+        "K09",
+        "K14",
+        "K12"
+      ],
+      "acceptanceHistory": [
+        {
+          "previous": "Nejméně 10000 ES výrazů a 90 % frekvencí, adaptivní výběr 8/7/4/1 bez odsouvání opakovaných chyb.",
+          "base": "8910aff",
+          "decision": "2026-12-26 vlastník schválil R6 variantu B, změna minima aktivních výrazů."
+        }
+      ]
+    },
+    {
+      "id": "LEX-02",
+      "source": "LEX-1",
+      "status": "required",
+      "acceptance": "Individuálně ověřit návrhy, nejméně 294 správných překladů z 300.",
+      "evidence": [
+        "docs/LEX.md",
+        "tests/LexTest.kt"
+      ],
+      "related": [
+        "K08",
+        "K10"
+      ]
+    },
+    {
+      "id": "LEX-03",
+      "source": "LEX-1",
+      "status": "required",
+      "acceptance": "Přijmout alternativy oběma směry a vyloučit je z chybných možností.",
+      "evidence": [
+        "docs/LEX.md",
+        "tests/LexTest.kt"
+      ],
+      "related": [
+        "K01",
+        "K02"
+      ]
+    },
+    {
+      "id": "LEX-04",
+      "source": "LEX-1",
+      "status": "required",
+      "acceptance": "Gramaticky věrohodné možnosti alespoň u 285 ze 300 otázek.",
+      "evidence": [
+        "docs/LEX.md",
+        "tests/DistractorsTest.kt"
+      ],
+      "related": [
+        "K02",
+        "K03"
+      ]
+    },
+    {
+      "id": "LEX-05",
+      "source": "LEX-1",
+      "status": "required",
+      "acceptance": "Doložit původ a změny, nezveřejnit interní data.",
+      "evidence": [
+        "docs/LEX.md",
+        "tests/LexTest.kt"
+      ],
+      "related": [
+        "K08",
+        "K14"
+      ]
+    },
+    {
+      "id": "LEX-06",
+      "source": "LEX-1",
+      "status": "required",
+      "acceptance": "Bez duplicit při dostatku položek, automatické kontroly i nezávislé jazykové posouzení.",
+      "evidence": [
+        "docs/LEX.md",
+        "tests/LexTest.kt"
+      ],
+      "related": [
+        "S02",
+        "S04",
+        "S05",
+        "S08"
+      ]
+    },
+    {
+      "id": "LEX-07",
+      "source": "LEX-1",
+      "status": "required",
+      "acceptance": "Offline aktualizace s kontrolou integrity, zachování ID, profilů, historie, statistik, záloh a běžících testů.",
+      "evidence": [
+        "docs/LEX.md",
+        "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt"
+      ],
+      "related": [
+        "K10",
+        "K13"
+      ]
     }
   ],
   "originalK": {

@@ -19,7 +19,7 @@
     "owner_tool": "OpenSSL in Termux, no local JVM required",
     "source": "Owner confirmed external backup. Environment secrets and certificate pin verified by successful production signing job 156288661580."
   },
-  "branch": "fers-11-security",
+  "branch": "lex-01-07",
   "update070": [
     "JVM passed: existing 20 checks + mixed quotas, unique selection, shuffle, grading, intervals. UI wiring pending.",
     "Data layer compiled against Android 35. SQLite migration fixture and dictionary hash passed. Backup v2, profile and practice need Android integration tests.",
@@ -28,9 +28,9 @@
     "PR 5 merged c082686: Android CI 50653697883 passed including emulator API 30, all six modes, rollback, v1/v2, isolated database transfer and process restart. Guard 50653697906 passed.",
     "Production CI 50654420027 and guard 50654420038 passed on main. API 30 offline upgrade over original signed v0.6.0 retained profile and test progress. Verified public APK checksum, signatures v1/v2/v3, previous certificate, dictionary bytes and tag after download."
   ],
-  "next": "Owner procedure in docs/FERS.md. Do not merge before successful gate.",
+  "next": "PR 16 Android CI and Ferda R7 150 + 150, then owner gate. No release.",
   "phase": 6,
-  "status": "FERS 1.1 SECURITY pending independent audit and owner approval",
+  "status": "LEX R7 PR 16 – independent acceptance pending",
   "release": {
     "tag": "v0.9.2",
     "versionCode": 77,
@@ -134,8 +134,8 @@
     "pack_en_reader cs-en 0/6"
   ],
   "fers": {
-    "task": "FERS-11",
-    "base": "dd407a02d549636dee5b997449e545d52223e099",
+    "task": "LEX-1",
+    "base": "3765f40e43e01ff39aa36ca13e3de3b0819ff63b",
     "history": "git log -- fers STATE.json",
     "checks": "project-rules-guard",
     "milestones": [
@@ -168,6 +168,10 @@
       {
         "commit": "ab15d00",
         "result": "Ferda confirmed lossless K01–K14 transfer and 21 checks. No change of K status."
+      },
+      {
+        "commit": "ae63d34",
+        "result": "R3 base PR 16. Android CI 51969495299 passed before R3."
       }
     ],
     "pending": [
@@ -181,6 +185,73 @@
       "openPoints": 14,
       "openAuditChecks": 8
     },
-    "security": "fers/security.json"
+    "security": "fers/security.json",
+    "LEX_R3": {
+      "task": "LEX-1",
+      "pr": 16,
+      "proof": "docs/LEX.md",
+      "pairs": 15730,
+      "keys": 11643,
+      "bands": 10612,
+      "android": "See current PR check offline, synthetic fixture only",
+      "review": "285/300 translations, 286/300 choices; translation target missed"
+    },
+    "LEX_R4": {
+      "task": "LEX-1",
+      "pr": 16,
+      "proof": "docs/LEX.md",
+      "pairs": 15725,
+      "keys": 11644,
+      "bands": 10612,
+      "review": "pending",
+      "migration": "51984931863 failed at RegressionRunner.kt:97. Compared 15add691 with 2087d70: exactly +tocaya, no removals. Updated expected SHA-256 only. Current result tracked in PR 16 Android CI.",
+      "sample": "Private 150 + 150, seeds 893511/893512, R3 prompts excluded."
+    },
+    "LEX_active": {
+      "base": "bc51fd9",
+      "task": "LEX-1",
+      "proof": "docs/LEX.md",
+      "active": 10842,
+      "pairs": 14784,
+      "measuredAfterImport": 10611,
+      "exceptions": 231,
+      "archivedKeys": 802,
+      "archivedPairs": 943,
+      "clarifications": 2,
+      "addedAlternatives": 2,
+      "review": "pending"
+    },
+    "LEX_R6": {
+      "base": "8910aff",
+      "task": "LEX-1",
+      "ownerDecision": "2026-12-26 B, Zipf >= 2.50 or protected",
+      "minimum": 8000,
+      "protected": 999,
+      "active": 8293,
+      "pairs": 11745,
+      "archivedSinceR5": 2549,
+      "archivedSinceR4": 3351,
+      "measuredAfterImport": 8062,
+      "proof": "docs/LEX.md",
+      "review": "288/7/5 translations, 274/5/21 distractors (pass/fail/disputed)"
+    },
+    "LEX_R7": {
+      "base": "493a4f3",
+      "task": "LEX-1",
+      "active": 8292,
+      "pairs": 11746,
+      "protected": 999,
+      "replay": {
+        "total": 300,
+        "comparable": 298,
+        "changed": 24,
+        "withdrawn": [
+          282,
+          287
+        ]
+      },
+      "proof": "docs/LEX.md",
+      "review": "pending"
+    }
   }
 }

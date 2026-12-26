@@ -17,7 +17,7 @@ internal fun InputStream.sha256(): String = use { input ->
     hash.digest().joinToString("") { "%02x".format(it) }
 }
 
-class Dictionary(private val context: Context) {
+class Dictionary(private val context: Context, private val profile: () -> org.json.JSONObject = { org.json.JSONObject() }) {
     val version = context.assets.open("SHA256SUMS").bufferedReader().use { it.readLine().substringBefore(' ') }
         .also { require(it.matches(Regex("[a-f0-9]{64}"))) }
     private val file = File(context.filesDir, "dictionary-$version.sqlite")
@@ -43,18 +43,41 @@ class Dictionary(private val context: Context) {
     fun close() { if (database.isInitialized()) db.close() }
 
     private data class Entry(val display: String, val words: List<String>, val folded: List<String>)
-    private val index by lazy {
-        val entries = mutableListOf<Entry>()
-        db.rawQuery("SELECT es,cs,article FROM vocabulary", null).use { c ->
-            while (c.moveToNext()) {
-                val words = listOf(c.getString(0), c.getString(1))
-                val article = c.getString(2).orEmpty().trim()
-                val display = (article + " " + words[0]).trim() + " — " + words[1]
-                entries.add(Entry(display, words.map(Session::normalize), words.map(Session::fold)))
-            }
+    private val base by lazy {
+        val tags=mutableMapOf<String,List<String>>()
+        fun pos(raw:String?) = tags.getOrPut(raw ?: "[]") {
+            val list=org.json.JSONArray(raw ?: "[]")
+            List(list.length()) { list.getString(it) }
         }
-        entries
+        val result=mutableListOf<Term>()
+        db.rawQuery("SELECT es,cs,es_pos,cs_pos,article FROM vocabulary ORDER BY id",null).use { c ->
+            while(c.moveToNext()) result.add(Term(c.getString(0),c.getString(1),pos(c.getString(2)),
+                pos(c.getString(3)),c.getString(4).orEmpty()))
+        }
+        result
     }
+    private val archive by lazy {
+        context.assets.open("lex-archive.txt").bufferedReader().use { it.readLines().toSet() }
+    }
+    private val reduction by lazy {
+        context.assets.open("lex-r6.txt").bufferedReader().use { it.readLines().toSet() }
+    }
+    private var current: Lex? = null
+    private var entries: List<Entry>? = null
+    internal fun validate(p: org.json.JSONObject): Lex {
+        val result=Packages.lex(p,base,version,archive,reduction)
+        require(result.terms.map { it.es }.distinct().size>=8000)
+        db.rawQuery("SELECT id FROM questions",null).use { c ->
+            while (c.moveToNext()) require(c.getString(0) !in result.revised)
+        }
+        return result
+    }
+    internal val lex get() = current ?: validate(profile()).also { current=it }
+    internal fun invalidate() { current=null; entries=null }
+    private val index get() = entries ?: lex.terms.map { t ->
+        val words=listOf(t.es,t.cs)
+        Entry((t.article+" "+t.es).trim()+" — "+t.cs,words.map(Session::normalize),words.map(Session::fold))
+    }.also { entries=it }
     fun search(term: String): List<String> {
         val value = Session.normalize(term)
         val folded = Session.fold(value)
