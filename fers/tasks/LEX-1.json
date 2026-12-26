@@ -3,7 +3,7 @@
   "base": "3765f40e43e01ff39aa36ca13e3de3b0819ff63b",
   "kind": "application",
   "points": {
-    "LEX-01": "Nejméně 10000 ES výrazů a 90 % frekvencí, adaptivní výběr 8/7/4/1 bez odsouvání opakovaných chyb.",
+    "LEX-01": "Minimálně 8000 aktivních ES výrazů. Wordfreq Zipf ≥ 2,50 nebo chráněná výjimka, zachovat všech 999 chráněných hesel R5. Pokrytí alespoň 90 %, adaptivní výběr 8/7/4/1 bez odsouvání opakovaných chyb.",
     "LEX-02": "Individuálně ověřit návrhy, nejméně 294 správných překladů z 300.",
     "LEX-03": "Přijmout alternativy oběma směry a vyloučit je z chybných možností.",
     "LEX-04": "Gramaticky věrohodné možnosti alespoň u 285 ze 300 otázek.",

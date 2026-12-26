@@ -9,7 +9,8 @@ internal data class Revision(val id: String, val direction: String, val prompt: 
 
 // Original data stays read-only. Only a changed answer set gets a distinct learning key.
 internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = emptyMap(),
-                   frequency: Map<String,Int> = emptyMap(), archive: Set<String> = emptySet()) {
+                   frequency: Map<String,Int> = emptyMap(), archive: Set<String> = emptySet(),
+                   reduction: Set<String> = emptySet()) {
     val frequency: Map<String,Int>
     private val archived = mutableMapOf<String,Revision>()
     fun revision(id: String) = revised[id] ?: archived[id]
@@ -206,7 +207,7 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
             affected.add("es-cs" to t.es)
             affected.add("cs-es" to t.cs)
         }
-        terms = if (archive.isEmpty()) original else buildList {
+        val r5 = if (archive.isEmpty()) original else buildList {
             for (t in original) {
                 val key = t.es to t.cs
                 if (t.es in archive || key == ("guinda" to "višně")) {
@@ -229,11 +230,21 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
                 }
             }
         }
+        // Preserve IDs from both previous overlays for history and restored answers.
+        if (archive.isNotEmpty()) revisions(original,prior,archived)
+        if (reduction.isNotEmpty()) {
+            val previous=linkedMapOf<String,Revision>()
+            revisions(r5,affected,previous)
+            archived.putAll(previous)
+        }
+        terms = r5.filterNot { t ->
+            (t.es in reduction).also { removed -> if (removed) mark(t) }
+        }
         require(terms.distinctBy { it.es to it.cs }.size==terms.size)
         val words = terms.mapTo(hashSetOf()) { it.es }
         val activeBands = frequency.filterKeys { it in words }.toMutableMap()
         if (frequency.isNotEmpty()) {
-            require(frequency.keys.all { it in words || it in archive } &&
+            require(frequency.keys.all { it in words || it in archive || it in reduction } &&
                 activeBands.size*10 >= words.size*9 && frequency.values.all { it in 1..2 })
             // Older packs predate the separate feminine entry (Wordfreq Zipf 1.98).
             if ("tocaya" in words) activeBands.putIfAbsent("tocaya",1)
@@ -242,7 +253,6 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
         for (t in terms) activeBands[t.es]?.let { band ->
             reverseBands[t.cs] = maxOf(band,reverseBands[t.cs] ?: 0)
         }
-        if (archive.isNotEmpty()) revisions(original,prior,archived)
         revisions(terms,affected,revised)
         archived.keys.removeAll(revised.keys)
     }

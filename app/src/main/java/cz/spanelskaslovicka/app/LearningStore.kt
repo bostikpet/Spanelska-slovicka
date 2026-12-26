@@ -150,10 +150,17 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
             strings(c.getString(2)), c.getInt(3), strings(c.getString(4)), c.getInt(5) == 1)
     }
 
+    private fun available(id: String): Boolean {
+        val q = lookup(id,false) ?: return false
+        if (':' in id) return true
+        val lex = lexicon.lex
+        return id in lex.revised || (q.direction to q.prompt) !in lex.affected
+    }
+
     // Keep historical IDs even when the current asset no longer contains a question.
     fun reconcile(): Int {
         val a = active() ?: return 0
-        val ids = a.ids.take(a.position) + a.ids.drop(a.position).filter { lookup(it,false) != null }
+        val ids = a.ids.take(a.position) + a.ids.drop(a.position).filter(::available)
         if (ids.isEmpty()) writableDatabase.delete("active", null, null)
         else if (ids.size != a.ids.size) writableDatabase.execSQL("UPDATE active SET ids=?", arrayOf(JSONArray(ids).toString()))
         return a.ids.size - ids.size
@@ -321,7 +328,7 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
     }
     fun retry(a: ActiveTest): Boolean {
         require(a.position==a.ids.size)
-        val ids=a.ids.zip(a.results).filter { it.second!="CORRECT" && lookup(it.first,false)!=null }.map { it.first }
+        val ids=a.ids.zip(a.results).filter { it.second!="CORRECT" && available(it.first) }.map { it.first }
         if(ids.isEmpty()) return false
         writableDatabase.execSQL("UPDATE active SET practice=1,ids=?,position=0,results='[]' WHERE id=1",arrayOf(JSONArray(ids).toString()))
         return true

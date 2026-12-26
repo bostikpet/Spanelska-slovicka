@@ -2,12 +2,20 @@ package cz.spanelskaslovicka.app
 
 fun main() {
     val original = generateSequence(::readLine).map { it.split('\t') }.toList()
+    val reduction=java.io.File("app/src/main/assets/lex-r6.txt").readLines().toSet()
+    val protectedWords=java.io.File("tests/lex-protected.txt").readLines().toSet()
     val lex=Lex(original.filter { it[1]=="general" }.map {
         Term(it[2],it[3],it[4].split(',').filter(String::isNotBlank),it[5].split(',').filter(String::isNotBlank))
-    },archive=java.io.File("app/src/main/assets/lex-archive.txt").readLines().toSet())
+    },archive=java.io.File("app/src/main/assets/lex-archive.txt").readLines().toSet(),reduction=reduction)
     val active=lex.terms.map { it.es }.toSet()
-    check(active.size==10842 && lex.terms.size==14784)
-    check("bandurria" !in active && "tocaya" in active && "buenos días" in active)
+    check(active.size>=8000 && active.size==8293 && lex.terms.size==11745)
+    check(protectedWords.size==999 && active.containsAll(protectedWords))
+    check(reduction.size==2549 && active.intersect(reduction).isEmpty())
+    check(lex.revision("71ca650d4ad8c4f259d3ee40")?.prompt=="tocaya")
+    check(lex.revised.values.none { q ->
+        if(q.direction=="es-cs") q.prompt in reduction else q.answers.any { it in reduction }
+    })
+    check("bandurria" !in active && "tocaya" !in active && "buenos días" in active)
     check(lex.revised.values.none { it.prompt=="espectrómetro de masas" })
     check(lex.revision("024d3828f23611304b1d172b")?.prompt=="espectrómetro de masas")
     check(lex.terms.none { it.es=="guinda" && it.cs=="višně" })
@@ -32,6 +40,7 @@ fun main() {
                     check(selected.size==3 && selected.all { it.length<=11 && it.last() in ".!" })
                     println("${r[p]} → $selected")
                 }
+                if (reverse && source=="general") check(selected.all { it in active })
                 if (selected.isEmpty()) { skipped++; continue }
                 check(selected.size==3 && selected.first()==r[a])
                 check(selected.map(Session::match).distinct().size==3)

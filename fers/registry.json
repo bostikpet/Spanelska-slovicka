@@ -1605,15 +1605,24 @@
       "id": "LEX-01",
       "source": "LEX-1",
       "status": "required",
-      "acceptance": "Nejméně 10000 ES výrazů a 90 % frekvencí, adaptivní výběr 8/7/4/1 bez odsouvání opakovaných chyb.",
+      "acceptance": "Minimálně 8000 aktivních ES výrazů. Wordfreq Zipf ≥ 2,50 nebo chráněná výjimka, zachovat všech 999 chráněných hesel R5. Pokrytí alespoň 90 %, adaptivní výběr 8/7/4/1 bez odsouvání opakovaných chyb.",
       "evidence": [
         "docs/LEX.md",
-        "tests/LexTest.kt"
+        "tests/LexTest.kt",
+        "tests/DistractorsTest.kt",
+        "tests/lex-protected.txt"
       ],
       "related": [
         "K09",
         "K14",
         "K12"
+      ],
+      "acceptanceHistory": [
+        {
+          "previous": "Nejméně 10000 ES výrazů a 90 % frekvencí, adaptivní výběr 8/7/4/1 bez odsouvání opakovaných chyb.",
+          "base": "8910aff",
+          "decision": "2026-12-26 vlastník schválil R6 variantu B, změna minima aktivních výrazů."
+        }
       ]
     },
     {

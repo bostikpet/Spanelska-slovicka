@@ -128,3 +128,32 @@ Databáze, učebnice, fráze Tatoeba a importované zdroje zůstávají beze zm�
 - Nový vzorek 150 + 150 nad aktivními zadáními s trojicí, semena 918321 a 918322,
   bez zadání z předaných vzorků R3 a R4. Skutečný Kotlin výběr bez osobní historie.
   Čeká na Ferdu (294 a 285 z 300). Výsledek automatizace není jazykovým posudkem.
+
+## R6 · rozhodnutí vlastníka 26. 12. 2026
+
+Vlastník schválil variantu B nad R5 (8910aff). Pod stejným LEX-01 nahrazuje
+minimum 8 000 aktivních ES výrazů původní minimum 10 000. Historický registr
+K01–K14 i kontrola úplnosti původní SQLite zůstávají beze změny. Zdrojová
+databáze zahrnuje archiv, proto se minimum aktivních hesel ověřuje až nad Lex.
+
+Z původního souboru Wordfreq uvedeného u R3 se čte jen hranice 900 − i ≥ 250.
+Ponechat sjednocení naměřených hesel nad touto hranicí včetně rovnosti a všech
+999 chráněných hesel R5 (Fiesta 1, praktické a pedagogické výrazy).
+Pevná kontrolní množina tests/lex-protected.txt zahrnuje 238 výjimek pod hranicí
+nebo bez měření. Tabulka frekvencí se nevytváří. Seznam lex-r6.txt je pouze
+rozdíl vůči R5. Ochrana se vztahuje na obecný slovník, ostatní zdroje se nemění.
+
+- 10 842 − 2 549 = 8 293 aktivních výrazů, 11 745 dvojic, 18 059 zadání.
+  Celkem 3 351 archivovaných hesel vůči R4 (802 + 2 549).
+  Stávající vrstva po importu pokrývá 8 062 z 8 293. Bez importu platí
+  dosavadní adaptivní výběr. Režimy a intervaly se nemění.
+- Opravy R4/R5 zůstávají v původním pořadí před filtrem. Ponechána mj.
+  upřesnění saltillo a solidaridad a alternativy nos vemos a buenas tardes.
+  Bez nových doložených chyb se překlady dále nemění.
+- Původní ID zůstávají dostupná pro historii, statistiky a obnovu. Nové
+  testy a nabídky čerpají z aktivních dvojic. Rozpracovaný test zachová
+  zodpovězené otázky, přeskočí zastaralé nevyřízené otázky a při procvičování
+  chyb vynechá neaktivní položky. Stupeň se nepřenáší na změněný význam.
+- Jazyková kontrola R6 teprve čeká na Ferdu. Soukromý vzorek 150 + 150
+  (semena 937141 a 937142) vynechává zadání předchozích vzorků R3 až R5.
+  Potřeba alespoň 294 správných překladů a 285 kvalitních trojic z 300.

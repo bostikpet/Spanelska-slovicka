@@ -59,11 +59,14 @@ class Dictionary(private val context: Context, private val profile: () -> org.js
     private val archive by lazy {
         context.assets.open("lex-archive.txt").bufferedReader().use { it.readLines().toSet() }
     }
+    private val reduction by lazy {
+        context.assets.open("lex-r6.txt").bufferedReader().use { it.readLines().toSet() }
+    }
     private var current: Lex? = null
     private var entries: List<Entry>? = null
     internal fun validate(p: org.json.JSONObject): Lex {
-        val result=Packages.lex(p,base,version,archive)
-        require(result.terms.map { it.es }.distinct().size>=10000)
+        val result=Packages.lex(p,base,version,archive,reduction)
+        require(result.terms.map { it.es }.distinct().size>=8000)
         db.rawQuery("SELECT id FROM questions",null).use { c ->
             while (c.moveToNext()) require(c.getString(0) !in result.revised)
         }

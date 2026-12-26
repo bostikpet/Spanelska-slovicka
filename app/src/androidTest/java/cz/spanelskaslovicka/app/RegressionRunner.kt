@@ -73,6 +73,7 @@ class RegressionRunner : Instrumentation() {
         val ctx=targetContext
         val name="lex-migration-test.db"
         val old="47319ebc607888fdc32817aa"
+        val archived="71ca650d4ad8c4f259d3ee40"
         val replacement="9915ba1b54f43d5d32da95c9"
         ctx.deleteDatabase(name)
         ctx.openOrCreateDatabase(name,0,null).use { db ->
@@ -81,25 +82,29 @@ class RegressionRunner : Instrumentation() {
             db.execSQL("CREATE TABLE history(id INTEGER PRIMARY KEY AUTOINCREMENT,qid TEXT,mode TEXT,result TEXT,day INTEGER)")
             db.execSQL("INSERT INTO history VALUES(1,?,'write','CORRECT',10)",arrayOf(old))
             db.execSQL("INSERT INTO progress VALUES(?,'write',3,17,10)",arrayOf(old))
-            db.execSQL("INSERT INTO active VALUES(1,'mixed','write',?,0,'[]')",arrayOf(JSONArray(listOf(old)).toString()))
+            db.execSQL("INSERT INTO active VALUES(1,'mixed','write',?,0,'[]')",arrayOf(JSONArray(listOf(old,archived)).toString()))
             db.version=1
         }
         LearningStore(ctx,name).use { store ->
-            check(store.active()!!.ids==listOf(old))
+            check(store.active()!!.ids==listOf(old,archived))
             check(store.lookup(old,false)!!.prompt=="stěžovat")
             check(store.lookup(replacement,false)!!.prompt=="vypátrat")
             store.saveProfile(JSONObject(profile.toString()).put("name","Migration"))
             check(store.answer(store.active()!!,Result.CORRECT,17))
+            check(store.reconcile()==1)
+            check(store.active()!!.ids==listOf(old) && store.active()!!.position==1)
+            check(store.lookup(archived,false)?.prompt=="tocaya")
             store.finish()
             val before=store.exportData().toString()
             check(old in before && replacement !in before)
             val keys=store.lexicon.lex.terms.map { it.es }.distinct().sorted()
             check(keys.joinToString("\n",postfix="\n").byteInputStream().sha256()==
-                "27570bd0ae883b1097a1270d6b7ddcd82e682d89c8225eb379822a4d41c2ba81")
-            check("espectrómetro de masas" !in keys && "tocaya" in keys)
+                "fdf6d58de411c5f9932031e6897cc3d6b83708d48e0597fcfd4c5f7d48315da0")
+            check("espectrómetro de masas" !in keys && "tocaya" !in keys)
             check(store.lookup("024d3828f23611304b1d172b",false)?.prompt=="espectrómetro de masas")
             val bands=JSONArray()
-            keys.take(10612).forEachIndexed { i,key -> bands.put(JSONArray().put(key).put(if(i<2487) 2 else 1)) }
+            val priorKeys=ctx.assets.open("lex-r6.txt").bufferedReader().use { it.readLines() }
+            (keys + priorKeys).take(10612).forEachIndexed { i,key -> bands.put(JSONArray().put(key).put(if(i<2487) 2 else 1)) }
             val lex=JSONObject().put("base",store.lexicon.version).put("version",1)
                 .put("source","synthetic").put("license","CC0").put("changes",JSONArray()).put("bands",bands)
             val data=JSONObject().put("format",1).put("lex",lex).toString().toByteArray()
@@ -110,6 +115,7 @@ class RegressionRunner : Instrumentation() {
             }
             store.saveProfile(Packages.importZip(store.profile(),bytes.toByteArray().inputStream()))
             check(store.exportData().toString()==before)
+            check(store.lexicon.lex.frequency.keys==keys.toSet())
             val active=checkNotNull(store.start("mixed","choice",18))
             check(active.ids.size==20)
             LearningStore(ctx,"lex-transfer-test.db").use { other ->
