@@ -14,7 +14,7 @@ fun main() {
         val index = Distractors(target)
         val a = if (reverse) 2 else 3
         val p = 5-a
-        for (r in pairs) index.add(r[1],r[p],r[a],r[a+2].split(',').filter { it.isNotBlank() },r[6].toIntOrNull())
+        for (r in pairs) index.add(r[1],r[p],r[a],r[a+2].split(',').filter { it.isNotBlank() },r[6].toIntOrNull(),r[p+2].split(',').filter { it.isNotBlank() })
         val known = pairs.groupBy({Session.match(it[p])},{Session.match(it[a])})
         for ((source,entries) in pairs.groupBy { it[1] }) {
             var skipped = 0

@@ -68,6 +68,62 @@ class RegressionRunner : Instrumentation() {
         }
     }
 
+    // Isolated v1 database and synthetic bands only. Never bundle the private layer.
+    private fun lexMigration(profile: JSONObject) {
+        val ctx=targetContext
+        val name="lex-migration-test.db"
+        val old="47319ebc607888fdc32817aa"
+        val replacement="9915ba1b54f43d5d32da95c9"
+        ctx.deleteDatabase(name)
+        ctx.openOrCreateDatabase(name,0,null).use { db ->
+            db.execSQL("CREATE TABLE progress(qid TEXT,mode TEXT,stage INTEGER,due INTEGER,last_day INTEGER,PRIMARY KEY(qid,mode))")
+            db.execSQL("CREATE TABLE active(id INTEGER PRIMARY KEY,direction TEXT,mode TEXT,ids TEXT,position INTEGER,results TEXT)")
+            db.execSQL("CREATE TABLE history(id INTEGER PRIMARY KEY AUTOINCREMENT,qid TEXT,mode TEXT,result TEXT,day INTEGER)")
+            db.execSQL("INSERT INTO history VALUES(1,?,'write','CORRECT',10)",arrayOf(old))
+            db.execSQL("INSERT INTO progress VALUES(?,'write',3,17,10)",arrayOf(old))
+            db.execSQL("INSERT INTO active VALUES(1,'mixed','write',?,0,'[]')",arrayOf(JSONArray(listOf(old)).toString()))
+            db.version=1
+        }
+        LearningStore(ctx,name).use { store ->
+            check(store.active()!!.ids==listOf(old))
+            check(store.lookup(old,false)!!.prompt=="stěžovat")
+            check(store.lookup(replacement,false)!!.prompt=="vypátrat")
+            store.saveProfile(JSONObject(profile.toString()).put("name","Migration"))
+            check(store.answer(store.active()!!,Result.CORRECT,17))
+            store.finish()
+            val before=store.exportData().toString()
+            check(old in before && replacement !in before)
+            val keys=store.lexicon.lex.terms.map { it.es }.distinct().sorted()
+            check(keys.joinToString("\n",postfix="\n").byteInputStream().sha256()==
+                "fc2934a813c3b38b952cab0102a571025f297ffca7c649de80ba76c23f4f474a")
+            val bands=JSONArray()
+            keys.take(10612).forEachIndexed { i,key -> bands.put(JSONArray().put(key).put(if(i<2487) 2 else 1)) }
+            val lex=JSONObject().put("base",store.lexicon.version).put("version",1)
+                .put("source","synthetic").put("license","CC0").put("changes",JSONArray()).put("bands",bands)
+            val data=JSONObject().put("format",1).put("lex",lex).toString().toByteArray()
+            val bytes=java.io.ByteArrayOutputStream()
+            java.util.zip.ZipOutputStream(bytes).use {
+                it.putNextEntry(java.util.zip.ZipEntry(data.inputStream().sha256()+".json"))
+                it.write(data)
+            }
+            store.saveProfile(Packages.importZip(store.profile(),bytes.toByteArray().inputStream()))
+            check(store.exportData().toString()==before)
+            val active=checkNotNull(store.start("mixed","choice",18))
+            check(active.ids.size==20)
+            LearningStore(ctx,"lex-transfer-test.db").use { other ->
+                other.saveProfile(JSONObject(profile.toString()))
+                val transfer=Backup(other)
+                check(transfer.restore(transfer.read(Backup(store).encode().inputStream()))==0)
+                check(other.lexicon.lex.frequency==store.lexicon.lex.frequency)
+                check(other.profile().getString("name")=="Migration")
+                check(other.active()==active && other.exportData().toString()==store.exportData().toString())
+                check(other.statistics()==store.statistics())
+            }
+        }
+        ctx.deleteDatabase(name)
+        ctx.deleteDatabase("lex-transfer-test.db")
+    }
+
     private fun checks() {
         val ctx = targetContext
         val source = LearningStore(ctx, "source-test.db")
@@ -101,6 +157,7 @@ class RegressionRunner : Instrumentation() {
         check(target.lexicon.search("zjistit pokusem").any { "averiguar" in it })
         source.saveProfile(profile)
         target.saveProfile(profile)
+        lexMigration(profile)
         val day = 20500L
         for (mode in Session.modes) for (dir in Session.directions) {
             val a = checkNotNull(source.start(dir, mode, day))

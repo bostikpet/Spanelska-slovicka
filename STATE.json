@@ -28,9 +28,9 @@
     "PR 5 merged c082686: Android CI 50653697883 passed including emulator API 30, all six modes, rollback, v1/v2, isolated database transfer and process restart. Guard 50653697906 passed.",
     "Production CI 50654420027 and guard 50654420038 passed on main. API 30 offline upgrade over original signed v0.6.0 retained profile and test progress. Verified public APK checksum, signatures v1/v2/v3, previous certificate, dictionary bytes and tag after download."
   ],
-  "next": "docs/LEX.md – independent language review, licensing, emulator, Ferda and owner gate",
+  "next": "PR 16 Actions Android + Ferda 300 + FERS owner gate. No release.",
   "phase": 6,
-  "status": "LEX draft, language targets not verified",
+  "status": "LEX R3 draft PR 16, JVM passed, independent language review pending",
   "release": {
     "tag": "v0.9.2",
     "versionCode": 77,
@@ -168,6 +168,10 @@
       {
         "commit": "ab15d00",
         "result": "Ferda confirmed lossless K01–K14 transfer and 21 checks. No change of K status."
+      },
+      {
+        "commit": "ae63d34",
+        "result": "R3 base PR 16. Android CI 51969495299 passed before R3."
       }
     ],
     "pending": [
@@ -181,6 +185,16 @@
       "openPoints": 14,
       "openAuditChecks": 8
     },
-    "security": "fers/security.json"
+    "security": "fers/security.json",
+    "LEX_R3": {
+      "task": "LEX-1",
+      "pr": 16,
+      "proof": "docs/LEX.md",
+      "pairs": 15730,
+      "keys": 11643,
+      "bands": 10612,
+      "android": "See current PR check offline, synthetic fixture only",
+      "review": "pending"
+    }
   }
 }

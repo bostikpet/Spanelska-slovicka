@@ -6,7 +6,32 @@ Zůstává archivem pro původní ID. Změny jsou dohledatelné přes git log -p
 Původem je existující slovník, podnětem interní pilot LEX. Návrhy jsou redakční,
 nikoli nezávisle schválené. Nešířit pilot, interní tabulky ani údaje z titulků.
 
-## Výběr a změny
+## R3 nad ae63d34 · PR 16
+Souhrnná redakční revize a regrese schválené vlastníkem. Výchozí databáze se nemění.
+15 730 dvojic, 11 643 ES klíčů, 24 513 otázek. Značky podle významu, tvary ženského rodu,
+číslovky a české varianty v nabídkách. Přesná změna viz git diff ae63d34 -- '**/Lex.kt'.
+Změny významu používají odlišné ID. Historie původních otázek je nadále dostupná.
+
+LEX-01, LEX-05, LEX-07. Soukromá vrstva v1 pro R3 pokrývá 10 612 výrazů (91,14 %).
+Přesná shoda všech pásem s large_es.msgpack.gz z
+[Wordfreq](https://github.com/rspeer/wordfreq/blob/912caf64b657478d1dff1138efdc078947d54bb1/wordfreq/data/large_es.msgpack.gz),
+SHA-256 14f326b4f68d517f9b8b99c1e26ef56a508d2dc8d0ee7a9e6e8732ddab1aa65e.
+Wordfreq © 2022 Robyn Speer. Výběr ES hesel a převod do dvou pásem podle Zipf 4,
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+SUBTLEX, Marc Brysbaert et al., volně dostupná data. Ponechat celé NOTICE v licenci vrstvy.
+Pouze zkušební profil bez vlastní vrstvy, import nahrazuje i předchozí opravy.
+ZIP prověřen funkcí Packages.payload na JVM. Android RegressionRunner používá syntetická
+pásma stejného rozsahu, migraci schématu 1 → 3, obnovení zálohy do druhého profilu
+a kontrolu statistik i aktivního testu. Skutečný soukromý ZIP neodesílat do veřejné CI.
+
+LEX-02 až 04 a 06. JVM regrese s reálnými zdroji prošly. Pro nové nezávislé hodnocení
+150 + 150 otázek bez historie, Kotlin Random 736902 a 736903 nad seřazenými zadáními,
+bez zadání přiložené simulace a prvních 150 ze starších semen 2701/2, 48121/2 a 20261226/7.
+Hlavní odpověď z questions.correct_index nebo první odpověď revize stejně jako LearningStore.
+Distractors.select a Session.choices včetně zamíchání. Soukromý vzorek mimo Git.
+Limity 294/300 a 285/300 vyhodnotí Ferda. Schvalovací brána zůstává uzavřená.
+
+## Historie před R3 · výběr a změny
 LEX-01 používá pro obecný slovník pásma podle španělského výrazu, opačně maximum
 z doložených překladů. Při dostupné vrstvě cílí na 8 splatných chyb, 7 častých novinek,
 4 splatná opakování a 1 rozšíření. Pořadí chyb upřednostňuje prodlení a opakované
@@ -31,7 +56,7 @@ LEX-02 až 05. Posouzení 34 podnětů podle významu v češtině a španělšt
   Vypátrat používá 9915ba1b54f43d5d32da95c9, nepřebírá výsledky 47319ebc607888fdc32817aa.
   Původní historie zůstává. Zastaralá revize může být ve statistikách označena Archiv.
 
-## LEX-06 · kontrola
+## Historie před R3 · LEX-06
 Spustit bash tests/run_jvm.sh. Kontrola pracovního exportu před posledním uvolněním
 podmínky typu věty pro malé zdroje dala 15751 dvojic, 11613 + 12877 otázek,
 8 bez trojice ve směru do ES, všechny evidované odpovědi přijaty v obou směrech.

@@ -11,6 +11,29 @@ internal data class Revision(val id: String, val direction: String, val prompt: 
 internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = emptyMap(),
                    val frequency: Map<String,Int> = emptyMap()) {
     private val editorial = mapOf(
+        ("ajuar" to "výbava nevìsty") to "výbava nevěsty",
+        ("burla" to "výsmìch") to "výsměch",
+        ("charol" to "lakovaná kùže") to "lakovaná kůže",
+        ("genérico" to "generièki") to "obecný",
+        ("grueso" to "tìlnatý") to "tělnatý",
+        ("pueril" to "dìtinský") to "dětinský",
+        ("sempiterno" to "vièný") to "věčný",
+        ("ebriedad" to "opilostrad") to "opilost",
+        ("claraboya" to "střešní") to "světlík",
+        ("coalescencia" to "hromadění") to "splývání",
+        ("compilar" to "přeložit") to "kompilovat",
+        ("abominable" to "ošklivý") to "odporný",
+        ("esquivar" to "vyhnout") to "vyhnout se",
+        ("sustantivo colectivo" to "souhrnný pojem") to "hromadné podstatné jméno",
+        ("inquietud" to "starostlivost") to "neklid",
+        ("acequia" to "žlábek") to "zavlažovací kanál",
+        ("regocijar" to "radovat") to "rozradostnit",
+        ("escampar" to "vyčistit se") to "přestat pršet",
+        ("aerodinámico" to "aerodynamika") to "aerodynamický",
+        ("derivar" to "poslat") to "odvodit",
+        ("ingerir" to "strávit") to "pozřít",
+        ("individualidad" to "jednotlivost") to "individualita",
+        ("malentender" to "neporozumět") to "špatně porozumět",
         ("averiguar" to "hádat") to "vypátrat",
         ("gimotear" to "stěžovat si") to "kňourat",
         ("quejarse" to "stěžovat") to "stěžovat si",
@@ -20,21 +43,93 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
         ("vejación" to "otrava") to "příkoří"
     )
     // Retire only the incorrect sense from new sessions. The asset remains an archive.
-    private val retired = setOf("hierba mora" to "černohlávek obecný", "cagar" to "dělat",
+    private val retired = setOf(
+        "actor" to "sksherceg",
+        "desafiar" to "vzdát se",
+        "brujo" to "èarodìj",
+        "encía" to "dáseò",
+        "equino" to "koòský",
+        "embriaguez" to "opilostrad",
+        "crápula" to "opilostrad",
+        "río" to "rijeka",
+        "gélido" to "krahová",
+        "mesa" to "prkno",
+        "pollo" to "slepice",
+        "reverso" to "záda",
+        "político" to "politička",
+        "foca" to "lachtan",
+        "granjero" to "pěšec",
+        "gallina" to "kuře",
+        "gallina" to "kur",
+        "pardal" to "žirafa",
+        "piscina" to "rybník",
+        "fusión nuclear" to "termonukleární fúze",
+        "táller" to "tolar",
+        "hierba mora" to "černohlávek obecný", "cagar" to "dělat",
         "semitismo" to "semitism", "runa" to "runy", "repollo" to "kapusta",
         "sur" to "poledne", "profeta" to "prorokyně", "séptimo" to "sedmá")
     private val nouns = setOf("idiota","agente","bastardo","asesino","destruidor","cenozoico",
         "ansiolítico","fumador","fumadora","espectrómetro de masas","monopatín","vejación","haya")
+    private val feminine = mapOf(
+        ("actor" to "herečka") to "actriz",
+        ("agrónomo" to "agronomka") to "agrónoma",
+        ("antropólogo" to "antropoložka") to "antropóloga",
+        ("arquitecto" to "architektka") to "arquitecta",
+        ("artesano" to "řemeslnice") to "artesana",
+        ("astrónomo" to "astronomka") to "astrónoma",
+        ("bibliotecario" to "knihovnice") to "bibliotecaria",
+        ("biólogo" to "bioložka") to "bióloga",
+        ("bloguero" to "blogerka") to "bloguera",
+        ("científico" to "vědkyně") to "científica",
+        ("cocinero" to "kuchařka") to "cocinera",
+        ("dictador" to "diktátorka") to "dictadora",
+        ("escultor" to "sochařka") to "escultora",
+        ("fotógrafo" to "fotografka") to "fotógrafa",
+        ("geólogo" to "geoložka") to "geóloga",
+        ("hechicero" to "kouzelnice") to "hechicera",
+        ("historiador" to "historička") to "historiadora",
+        ("ingeniero" to "inženýrka") to "ingeniera",
+        ("ministro" to "ministryně") to "ministra",
+        ("muchacho" to "dívka") to "muchacha",
+        ("peluquero" to "kadeřnice") to "peluquera",
+        ("pintor" to "malířka") to "pintora",
+        ("posadero" to "hospodská") to "posadera",
+        ("primo" to "sestřenice") to "prima",
+        ("psicólogo" to "psycholožka") to "psicóloga",
+        ("relojero" to "hodinářka") to "relojera",
+        ("secretario" to "sekretářka") to "secretaria",
+        ("tipógrafo" to "typografka") to "tipógrafa",
+        ("usuario" to "uživatelka") to "usuaria"
+    )
+    private val cardinal = setOf("dva","dvě","tři","čtyři","pět","sedm","osm","devět","deset","jedenáct","dvanáct","patnáct","dvacet")
+    private val reviewedRoles = mapOf(
+        ("perfeccionista" to "perfekcionistka") to "n", ("antecesor" to "předchůdce") to "n",
+        ("raptor" to "únosce") to "n",
+        ("moreno" to "brunet") to "n", ("seguido" to "nepřetržitě") to "adv",
+        ("acuífero" to "zvodeň") to "n", ("treceavo" to "třináctina") to "n",
+        ("sustantivo colectivo" to "hromadné podstatné jméno") to "n",
+        ("tarde" to "odpoledne") to "n"
+    )
     private fun edit(t: Term): Term {
         val cs = editorial[t.es to t.cs] ?: t.cs
-        val es = when (t.es to cs) {
+        val female = feminine[t.es to cs]
+        val es = female ?: when (t.es to cs) {
+            "noveno" to "devátá" -> "novena"
+            "perro" to "fena" -> "perra"
+            "saboteador" to "sabotérka" -> "saboteadora"
             "fumador" to "kuřačka" -> "fumadora"
             "destruidor" to "ničitelka" -> "destructora"
             "destruidor" to "ničitel" -> "destructor"
             "argemone" to "mák polní" -> "amapola silvestre"
             else -> t.es
         }
-        val tag = when {
+        val tag = reviewedRoles[es to cs] ?: when {
+            cs in cardinal -> "cardinal"
+            female != null -> "n"
+            es in setOf("perra","saboteadora","saboteador","inquietud","acequia","individualidad") -> "n"
+            es in setOf("regocijar","escampar","derivar","ingerir","malentender") -> "v"
+            es=="aerodinámico" -> "adj"
+            es in setOf("novena","noveno") -> "ordinalAdjective"
             es in nouns || es=="destructor" || es=="destructora" -> "n"
             es in setOf("averiguar","gimotear","quejarse","bebe") -> "v"
             (es=="presente" && cs=="přítomný") || (es=="fiscal" && cs=="daňový") ||
@@ -43,8 +138,12 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
             else -> null
         }
         val tags = tag?.let { listOf(it) }
-        return t.copy(es=es,cs=cs,esPos=tags ?: t.esPos,csPos=tags ?: t.csPos,
-            article=if (es=="haya" && cs=="buk") "el" else t.article)
+        return t.copy(es=es,cs=cs,esPos=tags ?: t.esPos,csPos=if(es=="catalán" && cs=="katalánsky") listOf("adv") else tags ?: t.csPos,
+            article=when {
+                female != null -> "la"
+                es=="haya" && cs=="buk" -> "el"
+                else -> t.article
+            })
     }
 
     val terms: List<Term>

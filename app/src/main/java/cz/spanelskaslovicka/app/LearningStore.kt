@@ -104,7 +104,7 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
             if (lang == books.language("general").id) {
                 for (term in lexicon.lex.terms) {
                     if (reverse) result.add("general",term.cs,term.es,term.esPos)
-                    else result.add("general",term.es,term.cs,term.csPos)
+                    else result.add("general",term.es,term.cs,term.csPos,sourcePos=term.esPos)
                 }
             }
             for (key in books.titles.keys) if (books.language(key).id==lang) books[key]?.index(result,reverse)

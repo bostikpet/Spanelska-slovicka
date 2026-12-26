@@ -3,6 +3,32 @@ package cz.spanelskaslovicka.app
 import kotlin.random.Random
 
 fun main() {
+    val cleaned = Lex(listOf(Term("actor","sksherceg",emptyList(),emptyList()),
+        Term("ingeniero","inženýrka",listOf("n"),emptyList(),"el"),
+        Term("ebriedad","opilostrad",listOf("n"),emptyList())))
+    check(cleaned.terms.size==2)
+    check(cleaned.terms.first().let { it.es=="ingeniera" && it.article=="la" && it.cs=="inženýrka" })
+    check(cleaned.terms.last().cs=="opilost")
+    val hints = Distractors("cs")
+    for ((word,role) in listOf("odečíst" to "v","vlhkost" to "n","volnost" to "n","přenést" to "v","přivést" to "v"))
+        hints.add("general",word,word,sourcePos=listOf(role))
+    check(hints.select("general","odečíst","odečíst",listOf("odečíst")).toSet()==setOf("odečíst","přenést","přivést"))
+    val variants = Distractors("cs")
+    for (word in listOf("batata","batáta","cuketa","bageta")) variants.add("general",word,word)
+    check(variants.select("general","batáta","batáta",listOf("batáta")).toSet()==setOf("batáta","cuketa","bageta"))
+    val meanings = Distractors("es")
+    meanings.add("general","odpoledne","tarde",listOf("n"))
+    meanings.add("general","pozdě","tarde",listOf("adv"))
+    meanings.add("general","auto","coche",listOf("n"))
+    meanings.add("general","kniha","libro",listOf("n"))
+    meanings.add("general","daleko","lejos",listOf("adv"))
+    meanings.add("general","dnes","hoy",listOf("adv"))
+    check(meanings.select("general","pozdě","tarde",listOf("tarde")).toSet()==setOf("tarde","lejos","hoy"))
+    check(meanings.select("general","odpoledne","tarde",listOf("tarde")).toSet()==setOf("tarde","coche","libro"))
+    val revisedTerms = Lex(listOf("foca" to "lachtan", "foca" to "tuleň", "león marino" to "lachtan",
+        "saboteador" to "sabotérka", "ingerir" to "strávit").map { Term(it.first,it.second,emptyList(),emptyList()) })
+    check(revisedTerms.terms.map { it.es to it.cs }.toSet()==setOf("foca" to "tuleň",
+        "león marino" to "lachtan","saboteadora" to "sabotérka","ingerir" to "pozřít"))
     val rows=listOf("averiguar" to "hádat","averiguar" to "zjistit","quejarse" to "stěžovat",
         "gimotear" to "stěžovat si","lloriquear" to "kňourat").map { Term(it.first,it.second,listOf("v"),emptyList()) }
     val freq=mapOf("averiguar" to 2,"quejarse" to 1,"gimotear" to 1,"lloriquear" to 2)
