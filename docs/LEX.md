@@ -85,3 +85,17 @@ Kontrolní součet neověřuje vydavatele. Přijímat jen důvěryhodné zdroje 
 Při rozpracovaném testu je změna blokována. Profil nese vrstvu včetně zdroje a licence
 i v záloze v2. Před změnou základního souboru je nutná migrace vrstvy.
 Před sloučením ověřit emulátor, nezávislý audit Ferdy a souhlas vlastníka.
+
+
+## R4 – navazující redakční oprava v PR 16
+
+Kontrola R3 (2087d70) uznala 285/300 překladů a 286/300 sad možností.
+Sporné výsledky nebyly započteny jako úspěchy. Původní vzorek není důkaz kvality R4.
+Opravy zahrnují 11 změn překladu, šest vyřazených vazeb a doplnění tocaya.
+U maniobra zůstává manévr. Berlín ve významu kobliha je regionální (Bolívie a Chile).
+Zdroje pro redakci: https://www.asale.org/damer/berlín a https://www.fundeu.es/consulta/almohadillanumeral/
+Model bez importovaných změn: 15 725 dvojic, 11 644 ES hesel, 24 511 zadání.
+Stávající pásma pokrývají 10 612 hesel. Tocaya bez pásma je neutrální.
+Ověřit na novém vzorku 150 + 150, dále obnovu profilu a import skutečné vrstvy.
+Starší úpravy odkazující na přejmenované páry vyžadují kontrolu kompatibility.
+Bez souhlasu ke sloučení či vydání.

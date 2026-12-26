@@ -11,6 +11,17 @@ internal data class Revision(val id: String, val direction: String, val prompt: 
 internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = emptyMap(),
                    val frequency: Map<String,Int> = emptyMap()) {
     private val editorial = mapOf(
+        ("cuartel" to "čtvrt") to "kasárna",
+        ("almohadilla" to "hashtag") to "mřížka",
+        ("armada" to "válecné lodstvo") to "válečné lodstvo",
+        ("prebenda" to "věno") to "prebenda",
+        ("brecha" to "porušení") to "průlom",
+        ("berlín" to "koblihy") to "kobliha",
+        ("bacilar" to "bacilonosič") to "bacilární",
+        ("adquisición" to "nabývaní") to "nabývání",
+        ("tocayo" to "jmenovkyně") to "jmenovec",
+        ("extenuación" to "zmírnění") to "vyčerpání",
+        ("nomenclátor" to "gazetteer") to "zeměpisný rejstřík",
         ("ajuar" to "výbava nevìsty") to "výbava nevěsty",
         ("burla" to "výsmìch") to "výsměch",
         ("charol" to "lakovaná kùže") to "lakovaná kůže",
@@ -44,6 +55,12 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
     )
     // Retire only the incorrect sense from new sessions. The asset remains an archive.
     private val retired = setOf(
+        "almohadilla" to "heštek",
+        "salubre" to "léčivý",
+        "libélula" to "libela",
+        "maniobra" to "manévry",
+        "compasión" to "soustrast",
+        "extenuación" to "zmenšení závažnosti",
         "actor" to "sksherceg",
         "desafiar" to "vzdát se",
         "brujo" to "èarodìj",
@@ -103,6 +120,7 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
     )
     private val cardinal = setOf("dva","dvě","tři","čtyři","pět","sedm","osm","devět","deset","jedenáct","dvanáct","patnáct","dvacet")
     private val reviewedRoles = mapOf(
+        ("tocayo" to "jmenovec") to "n", ("bacilar" to "bacilární") to "adj",
         ("perfeccionista" to "perfekcionistka") to "n", ("antecesor" to "předchůdce") to "n",
         ("raptor" to "únosce") to "n",
         ("moreno" to "brunet") to "n", ("seguido" to "nepřetržitě") to "adv",
@@ -153,7 +171,14 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
     init {
         val remaining = changes.keys.toMutableSet()
         val pairs = hashSetOf<Pair<String,String>>()
-        terms = base.mapNotNull { old ->
+        val addTocaya = base.any { it.es=="tocayo" && it.cs=="jmenovkyně" } &&
+            base.none { it.es=="tocaya" && it.cs=="jmenovkyně" }
+        val inputs = if (addTocaya) {
+            affected.add("es-cs" to "tocaya")
+            affected.add("cs-es" to "jmenovkyně")
+            base + Term("tocaya","jmenovkyně",listOf("n"),listOf("n"),"la")
+        } else base
+        terms = inputs.mapNotNull { old ->
             if ((old.es to old.cs) in retired) {
                 affected.add("es-cs" to old.es)
                 affected.add("cs-es" to old.cs)

@@ -30,7 +30,7 @@
   ],
   "next": "PR 16 Actions Android + Ferda 300 + FERS owner gate. No release.",
   "phase": 6,
-  "status": "LEX R3 draft PR 16, JVM passed, independent language review pending",
+  "status": "LEX R4 draft PR 16, validation and independent language review pending",
   "release": {
     "tag": "v0.9.2",
     "versionCode": 77,
@@ -194,6 +194,15 @@
       "keys": 11643,
       "bands": 10612,
       "android": "See current PR check offline, synthetic fixture only",
+      "review": "285/300 translations, 286/300 choices; translation target missed"
+    },
+    "LEX_R4": {
+      "task": "LEX-1",
+      "pr": 16,
+      "proof": "docs/LEX.md",
+      "pairs": 15725,
+      "keys": 11644,
+      "bands": 10612,
       "review": "pending"
     }
   }

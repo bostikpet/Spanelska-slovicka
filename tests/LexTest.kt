@@ -3,6 +3,14 @@ package cz.spanelskaslovicka.app
 import kotlin.random.Random
 
 fun main() {
+    val r4 = Lex(listOf("maniobra" to "manévr","maniobra" to "manévry",
+        "libélula" to "libela","libélula" to "vážka","tocayo" to "jmenovkyně",
+        "armada" to "válecné lodstvo").map { Term(it.first,it.second,emptyList(),emptyList()) })
+    check(r4.terms.map { it.es to it.cs }.toSet()==setOf("maniobra" to "manévr",
+        "libélula" to "vážka","tocayo" to "jmenovec","tocaya" to "jmenovkyně","armada" to "válečné lodstvo"))
+    check(r4.revised.values.single { it.direction=="cs-es" && it.prompt=="jmenovkyně" }.answers==listOf("tocaya"))
+    check(r4.revised.values.single { it.direction=="es-cs" && it.prompt=="maniobra" }.answers==listOf("manévr"))
+    check(r4.revised.values.none { it.prompt=="manévry" })
     val cleaned = Lex(listOf(Term("actor","sksherceg",emptyList(),emptyList()),
         Term("ingeniero","inženýrka",listOf("n"),emptyList(),"el"),
         Term("ebriedad","opilostrad",listOf("n"),emptyList())))
