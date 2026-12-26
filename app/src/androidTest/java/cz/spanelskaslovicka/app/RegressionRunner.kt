@@ -84,9 +84,27 @@ class RegressionRunner : Instrumentation() {
         val profile = source.profile().put("name","Test").put("mode","write").put("write","mixed")
         check(profile.getString("choice") == "es-cs")
         source.saveProfile(profile)
+        val layer=JSONObject().put("base",source.lexicon.version).put("version",1)
+            .put("source","fixture").put("license","CC0").put("bands",JSONArray())
+            .put("changes",JSONArray("""[["averiguar","zjistit","zjistit pokusem"]]"""))
+        val lexPayload=JSONObject().put("format",1).put("lex",layer).toString().toByteArray()
+        val out=java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(out).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry(lexPayload.inputStream().sha256()+".json"))
+            zip.write(lexPayload)
+        }
+        fun patch()=Packages.importZip(source.profile(),out.toByteArray().inputStream())
+        source.saveProfile(patch())
+        check(runCatching { patch() }.isFailure)
+        check(runCatching { source.saveProfile(source.profile().put("lex",layer.put("base","wrong"))) }.isFailure)
+        transfer.restore(transfer.read(backup.encode().inputStream()))
+        check(target.lexicon.search("zjistit pokusem").any { "averiguar" in it })
+        source.saveProfile(profile)
+        target.saveProfile(profile)
         val day = 20500L
         for (mode in Session.modes) for (dir in Session.directions) {
             val a = checkNotNull(source.start(dir, mode, day))
+            check(runCatching { source.saveProfile(patch()) }.isFailure)
             unique(source,a)
             check(a.ids.toSet().size == 20 && a.mode == mode)
             val actual = a.ids.map { checkNotNull(source.lookup(it)).direction }

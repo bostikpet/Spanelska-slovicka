@@ -26,7 +26,17 @@ internal class Distractors(private val language: String) {
         return if (language=="es") normalized.replace(article,"") else normalized
     }
     private val article = Regex("^(?:el|la|los|las|un|una|unos|unas) +")
+    // A weak cue for untagged Czech answers only, never a hard exclusion.
+    private fun shape(word: String) = when {
+        language!="cs" || ' ' in word -> ""
+        word.endsWith("ý") || word.endsWith("ící") -> "adj"
+        word.endsWith("ovat") || word.endsWith("nout") || word.endsWith("it") -> "v"
+        word.endsWith("ně") || word.endsWith("icky") -> "adv"
+        word.endsWith("ost") || word.endsWith("ení") || word.endsWith("ání") -> "n"
+        else -> ""
+    }
     private inner class Entry(val text: String, val id: String) {
+        val hint=shape(id)
         val pos get() = tags[id].orEmpty()
         var lesson: Int? = null
         val tokens = Session.match(text).split(' ')
@@ -84,6 +94,8 @@ internal class Distractors(private val language: String) {
             b.pos.isEmpty() -> 1
             else -> 2
         }
+        // An unknown tag can still match. A known incompatible part of speech cannot.
+        if (pos==2) return Int.MAX_VALUE
         val tier = when {
             kind==0 && pos==0 && gap==0 && length<=maxOf(2,a.size/4) -> 0
             kind==0 && pos<=1 && gap<=1 -> 1
@@ -91,6 +103,8 @@ internal class Distractors(private val language: String) {
             else -> 3
         }
         var cost = tier*1000 + kind*100 + pos*80 + gap*48 + length*100/maxOf(a.size,4)
+        if (a.pos.isEmpty() && a.hint.isNotEmpty() && a.hint !in b.pos && a.hint!=b.hint) cost+=180
+        if (b.pos.isEmpty() && b.hint.isNotEmpty() && b.hint !in a.pos && b.hint!=a.hint) cost+=180
         if (a.ending.isNotEmpty() && a.ending!=b.ending) cost += 75
         if (a.pattern==b.pattern) cost -= 24
         if (a.lesson!=null && a.lesson==b.lesson) cost -= 12

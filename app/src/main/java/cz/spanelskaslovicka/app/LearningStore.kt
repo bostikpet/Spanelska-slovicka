@@ -50,18 +50,25 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
     }
 
     private var catalog: Books? = null
-    internal fun invalidateBooks() { catalog = null; indexes.clear() }
+    internal fun invalidateBooks() { catalog = null; indexes.clear(); lexicon.invalidate() }
     internal val books: Books get() = catalog ?: Books(app.assets, profile().optJSONArray("packages") ?: JSONArray())
         .also { catalog = it }
 
-    fun saveProfile(profile: JSONObject) {
+    fun saveProfile(profile: JSONObject, restoring: Boolean = false) {
+        val prior=profile()
+        val lexChanged=prior.optJSONObject("lex")?.toString()!=profile.optJSONObject("lex")?.toString()
+        if (lexChanged) {
+            require(restoring || active()==null)
+            lexicon.validate(profile)
+        }
         val packages = profile.optJSONArray("packages")
-        val changed = packages?.toString() != profile().optJSONArray("packages")?.toString()
+        val changed = packages?.toString() != prior.optJSONArray("packages")?.toString()
         val replacement = if (changed) Books(app.assets, packages ?: JSONArray()) else null
         val db = writableDatabase
         db.beginTransaction()
         try {
             db.execSQL("UPDATE profile SET data=? WHERE id=1", arrayOf(profile.toString()))
+            if (lexChanged) invalidateBooks()
             if (replacement != null) {
                 indexes.clear()
                 catalog = replacement
@@ -77,7 +84,7 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
     val backupVersion by lazy {
         (lexicon.version + app.assets.open("books/index.json").sha256()).byteInputStream().sha256()
     }
-    val lexicon = Dictionary(app)
+    val lexicon = Dictionary(app) { profile() }
     private val dictionary get() = lexicon.db
     override fun close() { super.close(); lexicon.close() }
 
@@ -95,13 +102,9 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
         return indexes.getOrPut(lang to reverse) {
             val result = Distractors(if (reverse) lang else "cs")
             if (lang == books.language("general").id) {
-                val pos = mutableMapOf<String,List<String>>()
-                dictionary.rawQuery("SELECT es,cs,es_pos,cs_pos FROM vocabulary ORDER BY id",null).use { c ->
-                    while (c.moveToNext()) {
-                        val tags = c.getString(if (reverse) 2 else 3) ?: "[]"
-                        result.add("general",c.getString(if (reverse) 1 else 0),
-                            c.getString(if (reverse) 0 else 1),pos.getOrPut(tags) { strings(tags) })
-                    }
+                for (term in lexicon.lex.terms) {
+                    if (reverse) result.add("general",term.cs,term.es,term.esPos)
+                    else result.add("general",term.es,term.cs,term.csPos)
                 }
             }
             for (key in books.titles.keys) if (books.language(key).id==lang) books[key]?.index(result,reverse)
@@ -113,7 +116,9 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
         val source = id.substringBefore(':',"general")
         var original: String? = null
         val q = if (':' in id) books[source]?.lookup(id) ?: return null
-        else dictionary.rawQuery("SELECT prompt,answers,direction,options,correct_index FROM questions WHERE id=?",arrayOf(id)).use { c ->
+        else lexicon.lex.revised[id]?.let {
+            Question(id,it.prompt,it.answers,emptyList(),-1,it.direction)
+        } ?: dictionary.rawQuery("SELECT prompt,answers,direction,options,correct_index FROM questions WHERE id=?",arrayOf(id)).use { c ->
             if (!c.moveToFirst()) return null
             if (choices) original = strings(c.getString(3))[c.getInt(4)]
             Question(id,c.getString(0),strings(c.getString(1)),emptyList(),-1,c.getString(2))
@@ -133,6 +138,7 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
     }
 
     fun articles(answers: List<String>): Map<String,String> = answers.mapNotNull { answer ->
+        if (answer=="haya") return@mapNotNull "haya" to "el"
         dictionary.rawQuery("SELECT DISTINCT article FROM vocabulary WHERE es=? AND article IN ('el','la','los','las')",arrayOf(answer)).use { c ->
             if(c.count==1 && c.moveToFirst()) Session.normalize(answer) to c.getString(0) else null
         }
@@ -218,15 +224,28 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
             val selected = book.selection(profile)
             for (dir in listOf("cs-es","es-cs")) if (direction == "mixed" || direction == dir)
                 candidates.addAll(book.candidates(dir, selected, progress))
-        } else dictionary.rawQuery("SELECT id,direction,prompt FROM questions", null).use { c ->
-            while(c.moveToNext()) {
-                val id = c.getString(0)
-                candidates.add(Candidate(id, progress[id], c.getString(1), c.getString(2)))
+        } else {
+            val lex=lexicon.lex
+            fun add(id:String,dir:String,text:String) {
+                candidates.add(Candidate(id,progress[id],dir,text,lex.band(dir,text)))
             }
+            dictionary.rawQuery("SELECT id,direction,prompt FROM questions", null).use { c ->
+                while(c.moveToNext()) {
+                    val dir=c.getString(1)
+                    val text=c.getString(2)
+                    if ((dir to text) !in lex.affected) add(c.getString(0),dir,text)
+                }
+            }
+            for (q in lex.revised.values) add(q.id,q.direction,q.prompt)
         }
         val (recent,priority) = signals(candidates,mode)
+        val previous=hashSetOf<String>()
+        if (book==null && !practice && lexicon.lex.frequency.isNotEmpty())
+            readableDatabase.rawQuery("SELECT qid FROM history WHERE mode=? AND practice=0 ORDER BY id DESC LIMIT 20",arrayOf(mode)).use { rows ->
+                while(rows.moveToNext()) previous.add(rows.getString(0))
+            }
         val ids = Session.select(candidates, day, direction=direction, practice=practice,
-            recent=recent,priority=priority,expressions=::expressions) { id ->
+            recent=recent,priority=priority,previous=previous,expressions=::expressions) { id ->
             mode!="choice" || lookup(id)?.options?.size==3
         }
         if (ids.isEmpty()) return null
@@ -285,7 +304,7 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
             while (c.moveToNext()) {
                 val id = c.getString(0)
                 val key = id.substringBefore(':',"general")
-                val dir = if (':' in id) id.split(':')[1] else generalDirections[id]
+                val dir = if (':' in id) id.split(':')[1] else generalDirections[id] ?: lexicon.lex.revised[id]?.direction
                 val code = books.language(key).id.uppercase()
                 val arrow = when(dir) { "cs-es" -> "CZ → $code"; "es-cs" -> "$code → CZ"; else -> "Archiv" }
                 val mode = if(c.getString(1)=="choice") "výběr" else "psaní"

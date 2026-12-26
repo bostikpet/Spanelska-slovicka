@@ -1,7 +1,13 @@
 package cz.spanelskaslovicka.app
 
 fun main() {
-    val rows = generateSequence(::readLine).map { it.split('\t') }.toList()
+    val original = generateSequence(::readLine).map { it.split('\t') }.toList()
+    val lex=Lex(original.filter { it[1]=="general" }.map {
+        Term(it[2],it[3],it[4].split(',').filter(String::isNotBlank),it[5].split(',').filter(String::isNotBlank))
+    })
+    check(lex.terms.map { it.es }.distinct().size>=10000)
+    val rows=lex.terms.map { listOf("es","general",it.es,it.cs,it.esPos.joinToString(","),it.csPos.joinToString(","),"") } +
+        original.filter { it[1]!="general" }
     check(rows.map { it[1] }.distinct().size==5)
     for ((language, pairs) in rows.groupBy { it[0] }) for (reverse in listOf(false,true)) {
         val target = if (reverse) language else "cs"
