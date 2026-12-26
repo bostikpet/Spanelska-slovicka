@@ -43,17 +43,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - name: Check approved project rules and assign update version
         run: |
           test "$(git hash-object AGENTS.md)" = 'fcd23ac9ca90c55c7272497fc26870bc300a6dce'
           echo "SPAN_VERSION_CODE=$((20 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           python3 tools/check_database.py
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
         with:
           gradle-version: '8.14.4'
           cache-disabled: true
@@ -84,7 +86,7 @@ jobs:
           }
           EOF
           gradle -I "$RUNNER_TEMP/audit.gradle" --no-daemon --no-build-cache -Pkotlin.incremental=false :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease :app:testReleaseUnitTest :app:auditRuntime :app:assembleDebugAndroidTest
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: github.event_name == 'pull_request'
         with:
           name: regression-suite
@@ -132,12 +134,12 @@ jobs:
           done
           if unzip -Z1 "$apk" | grep -E '^assets/english.*zip$'; then exit 1; fi
           sha256sum "$apk"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: spanelska-release-unsigned
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: spanelska-debug
           path: app/build/outputs/apk/debug/*.apk
@@ -281,7 +283,7 @@ jobs:
         run: java -cp "$RUNNER_TEMP" HomePreview settings-dark
       - name: Save emulator screenshots for visual review
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ceramic-home
           path: screenshots/*.png

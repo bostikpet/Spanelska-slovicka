@@ -210,6 +210,9 @@ def stage():
         require(case["test"] in read(LOCK) and case["assertion"].strip() and
                 case["assertion"] in (ROOT/case["test"]).read_text(),"Chybí regrese "+bug)
     require(read(LOCK)==inventory(),"Změna chráněných vstupů")
+    subprocess.run([sys.executable,"-I","fers/security.py"]+
+                   (["release"] if task["kind"]=="release" else []),cwd=ROOT,
+                   check=True,stdout=sys.stderr)
     return task,state
 
 def tests_passed(results, required):

@@ -1501,6 +1501,105 @@
         "app/src/main/java/cz/spanelskaslovicka/app/Session.kt",
         "AGENTS.md"
       ]
+    },
+    {
+      "id": "SEC-01",
+      "source": "FERS-11",
+      "status": "required",
+      "acceptance": "Zakázat samočinné externí skills a pluginy. Odmítnout fixture SKILL.md.",
+      "evidence": [
+        "fers/security.py",
+        "fers/security.json",
+        "docs/FERS.md"
+      ]
+    },
+    {
+      "id": "SEC-02",
+      "source": "FERS-11",
+      "status": "required",
+      "acceptance": "Prověřit původ, verzi a obsah. Odmítnout neznámý vstup nebo změnu SHA-256.",
+      "evidence": [
+        "fers/security.py",
+        "fers/security.json",
+        "docs/FERS.md"
+      ]
+    },
+    {
+      "id": "SEC-03",
+      "source": "FERS-11",
+      "status": "required",
+      "acceptance": "Zakázat neprověřené instalace. Odmítnout přímý přenos curl do shellu.",
+      "evidence": [
+        "fers/security.py",
+        "fers/security.json",
+        "docs/FERS.md"
+      ]
+    },
+    {
+      "id": "SEC-04",
+      "source": "FERS-11",
+      "status": "required",
+      "acceptance": "Minimální práva. Odmítnout write-all a změněný rozsah oprávnění.",
+      "evidence": [
+        "fers/security.py",
+        "fers/security.json",
+        "docs/FERS.md"
+      ]
+    },
+    {
+      "id": "SEC-05",
+      "source": "FERS-11",
+      "status": "required",
+      "acceptance": "Kontrolovat spouštěče, externí actions, tajemství a vstupy. Odmítnout pohyblivý tag.",
+      "evidence": [
+        "fers/security.py",
+        "fers/security.json",
+        "docs/FERS.md"
+      ]
+    },
+    {
+      "id": "SEC-06",
+      "source": "FERS-11",
+      "status": "required",
+      "acceptance": "Chránit tokeny, hesla a podpisy. Odmítnout syntetický token bez výpisu hodnot.",
+      "evidence": [
+        "fers/security.py",
+        "fers/security.json",
+        "docs/FERS.md"
+      ]
+    },
+    {
+      "id": "SEC-07",
+      "source": "FERS-11",
+      "status": "required",
+      "acceptance": "Evidovat verzi, původ, účel, práva a souhlas. Před vydáním vyžadovat doložené schválení.",
+      "evidence": [
+        "fers/security.py",
+        "fers/security.json",
+        "docs/FERS.md"
+      ]
+    },
+    {
+      "id": "SEC-08",
+      "source": "FERS-11",
+      "status": "required",
+      "acceptance": "Blokovat vydání při selhání bezpečnosti nebo bez nezávislého ověření a zachovat FERS 1.0.",
+      "evidence": [
+        "fers/security.py",
+        "fers/security.json",
+        "docs/FERS.md"
+      ]
+    },
+    {
+      "id": "SEC-09",
+      "source": "FERS-11",
+      "status": "required",
+      "acceptance": "Při incidentu izolovat, doložit rozsah, informovat vlastníka a obnovit až po kontrole podle docs/FERS.md.",
+      "evidence": [
+        "fers/security.py",
+        "fers/security.json",
+        "docs/FERS.md"
+      ]
     }
   ],
   "originalK": {

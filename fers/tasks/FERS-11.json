@@ -1,0 +1,31 @@
+{
+  "id": "FERS-11",
+  "base": "dd407a02d549636dee5b997449e545d52223e099",
+  "kind": "controls",
+  "points": {
+    "SEC-01": "Zakázat samočinné externí skills a pluginy. Odmítnout fixture SKILL.md.",
+    "SEC-02": "Prověřit původ, verzi a obsah. Odmítnout neznámý vstup nebo změnu SHA-256.",
+    "SEC-03": "Zakázat neprověřené instalace. Odmítnout přímý přenos curl do shellu.",
+    "SEC-04": "Minimální práva. Odmítnout write-all a změněný rozsah oprávnění.",
+    "SEC-05": "Kontrolovat spouštěče, externí actions, tajemství a vstupy. Odmítnout pohyblivý tag.",
+    "SEC-06": "Chránit tokeny, hesla a podpisy. Odmítnout syntetický token bez výpisu hodnot.",
+    "SEC-07": "Evidovat verzi, původ, účel, práva a souhlas. Před vydáním vyžadovat doložené schválení.",
+    "SEC-08": "Blokovat vydání při selhání bezpečnosti nebo bez nezávislého ověření a zachovat FERS 1.0.",
+    "SEC-09": "Při incidentu izolovat, doložit rozsah, informovat vlastníka a obnovit až po kontrole podle docs/FERS.md."
+  },
+  "fixes": {},
+  "checks": [
+    "registry",
+    "integrity",
+    "regressions",
+    "release-baseline",
+    "owner",
+    "audit"
+  ],
+  "toolReview": {
+    "sha256": "4263b3acde9fe671da29620b51bd4da488dc3ff771779c8e15f2af436e5d22cb",
+    "decision": "proposal only until reviewed and merged into protected main",
+    "scope": "Active entries only. Never authorize blocked tools or APK publication.",
+    "tests": "13 synthetic cases, including advisory vs active risk and changed inventory. Independent review outstanding."
+  }
+}
