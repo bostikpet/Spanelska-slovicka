@@ -165,8 +165,8 @@ internal object Packages {
     }
 
     // Data only. No SQL, arbitrary file names or executable content in a dictionary update.
-    internal fun lex(profile: JSONObject, base: List<Term>, hash: String): Lex {
-        if (!profile.has("lex")) return Lex(base)
+    internal fun lex(profile: JSONObject, base: List<Term>, hash: String, archive: Set<String>): Lex {
+        if (!profile.has("lex")) return Lex(base,archive=archive)
         val data=profile.getJSONObject("lex")
         require(data.length()==6 && data.get("base")==hash && (data.get("version") as Int)>0)
         text(data.get("source"),256)
@@ -188,7 +188,7 @@ internal object Packages {
             val row=bands.getJSONArray(i)
             require(row.length()==2 && frequency.put(text(row.get(0),128),row.get(1) as Int)==null)
         }
-        return Lex(base,changes,frequency)
+        return Lex(base,changes,frequency,archive)
     }
 
     fun validate(profile: JSONObject): Map<String,JSONObject> {

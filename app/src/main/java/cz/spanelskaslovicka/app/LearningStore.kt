@@ -116,7 +116,7 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
         val source = id.substringBefore(':',"general")
         var original: String? = null
         val q = if (':' in id) books[source]?.lookup(id) ?: return null
-        else lexicon.lex.revised[id]?.let {
+        else lexicon.lex.revision(id)?.let {
             Question(id,it.prompt,it.answers,emptyList(),-1,it.direction)
         } ?: dictionary.rawQuery("SELECT prompt,answers,direction,options,correct_index FROM questions WHERE id=?",arrayOf(id)).use { c ->
             if (!c.moveToFirst()) return null
@@ -304,7 +304,7 @@ class LearningStore(context: Context, dbName: String = "learning.sqlite") : SQLi
             while (c.moveToNext()) {
                 val id = c.getString(0)
                 val key = id.substringBefore(':',"general")
-                val dir = if (':' in id) id.split(':')[1] else generalDirections[id] ?: lexicon.lex.revised[id]?.direction
+                val dir = if (':' in id) id.split(':')[1] else generalDirections[id] ?: lexicon.lex.revision(id)?.direction
                 val code = books.language(key).id.uppercase()
                 val arrow = when(dir) { "cs-es" -> "CZ → $code"; "es-cs" -> "$code → CZ"; else -> "Archiv" }
                 val mode = if(c.getString(1)=="choice") "výběr" else "psaní"

@@ -99,3 +99,32 @@ Stávající pásma pokrývají 10 612 hesel. Tocaya bez pásma je neutrální.
 Ověřit na novém vzorku 150 + 150, dále obnovu profilu a import skutečné vrstvy.
 Starší úpravy odkazující na přejmenované páry vyžadují kontrolu kompatibility.
 Bez souhlasu ke sloučení či vydání.
+
+## Závěrečný výběr po R4 (bc51fd9) · PR 16
+
+Výchozí sada má 11 644 hesel a 15 725 dvojic. Seznam lex-archive.txt je
+výstup soukromé deterministické klasifikace nad R4. Platí jen pro obecný slovník.
+Databáze, učebnice, fráze Tatoeba a importované zdroje zůstávají beze změny.
+
+- Ověřená vrstva Wordfreq v1 z R3 má 10 612 klíčů. Kontrola nepřiřazených
+  výrazů v původním large_es.msgpack.gz (zdroj a licence výše) po NFC, sjednocení
+  mezer a velikosti písmen našla navíc tocaya. Index i za hlavičkou odpovídá
+  Zipf (900 − i) / 100, tedy 1,98 pro tocaya. Fráze nerozkládáme na slova.
+- Z 1 031 hesel bez měření zůstalo 16 shod s tvary Fiesta 1, 166 praktických
+  výrazů a 49 pedagogických výjimek. Kategorie se počítají v tomto pořadí,
+  bez překryvu. Archivováno 800 hesel (940 dvojic). Výjimky nemají vymyšlené pásmo.
+- V pásmu 2 až 2,99 byly archivovány dvě chybné vazby na druhy ptáků
+  (vari a bandurria) a množné číslo višně u guinda. Správné višeň zůstává.
+  U méně častých hesel samotná vzácnost nevedla k vyřazení. Banear a huala
+  nejsou bez dalšího dokladu považována za prokázanou chybu.
+- Dvě významová upřesnění (saltillo → hrtanový ráz, solidaridad → vzájemná podpora)
+  a dvě doplněné alternativy (nos vemos → uvidíme se, buenas tardes → dobré odpoledne).
+  U nových alternativ zůstaly dosavadní překlady. Změny podléhají jazykové kontrole.
+- Výsledek 10 842 aktivních hesel, 14 784 dvojic, 23 031 zadání. Po importu
+  10 611 měřených hesel (97,87 %). Bez importu pokračuje původní adaptivní výběr.
+  Stávající vrstvu není potřeba přeinstalovat. Neinstalovat přes vlastní úpravy.
+  Nové testy čerpají z aktivních dvojic. Historické ID z SQLite i předchozí
+  revize zůstávají dohledatelné pro statistiky a obnovení rozpracovaného testu.
+- Nový vzorek 150 + 150 nad aktivními zadáními s trojicí, semena 918321 a 918322,
+  bez zadání z předaných vzorků R3 a R4. Skutečný Kotlin výběr bez osobní historie.
+  Čeká na Ferdu (294 a 285 z 300). Výsledek automatizace není jazykovým posudkem.

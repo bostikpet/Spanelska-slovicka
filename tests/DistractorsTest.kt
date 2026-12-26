@@ -4,8 +4,14 @@ fun main() {
     val original = generateSequence(::readLine).map { it.split('\t') }.toList()
     val lex=Lex(original.filter { it[1]=="general" }.map {
         Term(it[2],it[3],it[4].split(',').filter(String::isNotBlank),it[5].split(',').filter(String::isNotBlank))
-    })
-    check(lex.terms.map { it.es }.distinct().size>=10000)
+    },archive=java.io.File("app/src/main/assets/lex-archive.txt").readLines().toSet())
+    val active=lex.terms.map { it.es }.toSet()
+    check(active.size==10842 && lex.terms.size==14784)
+    check("bandurria" !in active && "tocaya" in active && "buenos días" in active)
+    check(lex.revised.values.none { it.prompt=="espectrómetro de masas" })
+    check(lex.revision("024d3828f23611304b1d172b")?.prompt=="espectrómetro de masas")
+    check(lex.terms.none { it.es=="guinda" && it.cs=="višně" })
+    check(lex.terms.any { it.es=="guinda" && it.cs=="višeň" })
     val rows=lex.terms.map { listOf("es","general",it.es,it.cs,it.esPos.joinToString(","),it.csPos.joinToString(","),"") } +
         original.filter { it[1]!="general" }
     check(rows.map { it[1] }.distinct().size==5)

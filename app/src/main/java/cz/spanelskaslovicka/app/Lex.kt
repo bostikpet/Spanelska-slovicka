@@ -9,7 +9,10 @@ internal data class Revision(val id: String, val direction: String, val prompt: 
 
 // Original data stays read-only. Only a changed answer set gets a distinct learning key.
 internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = emptyMap(),
-                   val frequency: Map<String,Int> = emptyMap()) {
+                   frequency: Map<String,Int> = emptyMap(), archive: Set<String> = emptySet()) {
+    val frequency: Map<String,Int>
+    private val archived = mutableMapOf<String,Revision>()
+    fun revision(id: String) = revised[id] ?: archived[id]
     private val editorial = mapOf(
         ("cuartel" to "čtvrt") to "kasárna",
         ("almohadilla" to "hashtag") to "mřížka",
@@ -178,7 +181,7 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
             affected.add("cs-es" to "jmenovkyně")
             base + Term("tocaya","jmenovkyně",listOf("n"),listOf("n"),"la")
         } else base
-        terms = inputs.mapNotNull { old ->
+        val original = inputs.mapNotNull { old ->
             if ((old.es to old.cs) in retired) {
                 affected.add("es-cs" to old.es)
                 affected.add("cs-es" to old.cs)
@@ -194,19 +197,61 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
                     affected.add("cs-es" to v.cs)
                 }
             }
-            frequency[updated.es]?.let { band ->
-                reverseBands[updated.cs] = maxOf(band,reverseBands[updated.cs] ?: 0)
-            }
             updated
         }
         require(remaining.isEmpty())
+        // Apply profile edits against the original R4 vocabulary before filtering.
+        val prior = affected.toSet()
+        fun mark(t: Term) {
+            affected.add("es-cs" to t.es)
+            affected.add("cs-es" to t.cs)
+        }
+        terms = if (archive.isEmpty()) original else buildList {
+            for (t in original) {
+                val key = t.es to t.cs
+                if (t.es in archive || key == ("guinda" to "višně")) {
+                    mark(t)
+                    continue
+                }
+                val next = when (key) {
+                    "saltillo" to "ráz" -> t.copy(cs="hrtanový ráz")
+                    "solidaridad" to "vzájemnost" -> t.copy(cs="vzájemná podpora")
+                    else -> t
+                }
+                if (next != t) { mark(t); mark(next) }
+                add(next)
+            }
+            for ((es,cs) in listOf("nos vemos" to "uvidíme se","buenas tardes" to "dobré odpoledne")) {
+                if (original.any { it.es==es } && (es to cs) !in pairs) {
+                    val extra=Term(es,cs,listOf("interjection"),emptyList())
+                    mark(extra)
+                    add(extra)
+                }
+            }
+        }
+        require(terms.distinctBy { it.es to it.cs }.size==terms.size)
         val words = terms.mapTo(hashSetOf()) { it.es }
-        if (frequency.isNotEmpty()) require(frequency.keys.all { it in words } &&
-            frequency.size*10 >= words.size*9 && frequency.values.all { it in 1..2 })
+        val activeBands = frequency.filterKeys { it in words }.toMutableMap()
+        if (frequency.isNotEmpty()) {
+            require(frequency.keys.all { it in words || it in archive } &&
+                activeBands.size*10 >= words.size*9 && frequency.values.all { it in 1..2 })
+            // Older packs predate the separate feminine entry (Wordfreq Zipf 1.98).
+            if ("tocaya" in words) activeBands.putIfAbsent("tocaya",1)
+        }
+        this.frequency=activeBands
+        for (t in terms) activeBands[t.es]?.let { band ->
+            reverseBands[t.cs] = maxOf(band,reverseBands[t.cs] ?: 0)
+        }
+        if (archive.isNotEmpty()) revisions(original,prior,archived)
+        revisions(terms,affected,revised)
+        archived.keys.removeAll(revised.keys)
+    }
+
+    private fun revisions(rows: List<Term>, keys: Set<Pair<String,String>>, output: MutableMap<String,Revision>) {
         val groups = linkedMapOf<Pair<String,String>,MutableList<String>>()
-        for (t in terms) for (dir in listOf("es-cs","cs-es")) {
+        for (t in rows) for (dir in listOf("es-cs","cs-es")) {
             val key=dir to if (dir=="es-cs") t.es else t.cs
-            if (key in affected) groups.getOrPut(key) { mutableListOf() }.add(if (dir=="es-cs") t.cs else t.es)
+            if (key in keys) groups.getOrPut(key) { mutableListOf() }.add(if (dir=="es-cs") t.cs else t.es)
         }
         for ((key,values) in groups) {
             val (dir,prompt)=key
@@ -216,7 +261,7 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
                 "9915ba1b54f43d5d32da95c9"
             else MessageDigest.getInstance("SHA-256").digest(identity.toByteArray()).take(12)
                 .joinToString("") { "%02x".format(it) }
-            require(revised.put(id,Revision(id,dir,prompt,answers))==null)
+            require(output.put(id,Revision(id,dir,prompt,answers))==null)
         }
     }
 
