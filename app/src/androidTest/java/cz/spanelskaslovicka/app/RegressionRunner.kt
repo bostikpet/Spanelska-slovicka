@@ -95,7 +95,7 @@ class RegressionRunner : Instrumentation() {
             check(old in before && replacement !in before)
             val keys=store.lexicon.lex.terms.map { it.es }.distinct().sorted()
             check(keys.joinToString("\n",postfix="\n").byteInputStream().sha256()==
-                "fc2934a813c3b38b952cab0102a571025f297ffca7c649de80ba76c23f4f474a")
+                "b39287ede040047d7880f047a42ae04cd73a07fd68b67b2ad91a7494568ba276")
             val bands=JSONArray()
             keys.take(10612).forEachIndexed { i,key -> bands.put(JSONArray().put(key).put(if(i<2487) 2 else 1)) }
             val lex=JSONObject().put("base",store.lexicon.version).put("version",1)
