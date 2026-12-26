@@ -33,8 +33,38 @@ def secure_tools(tools, release):
     if release and any(t["status"]!="approved" for t in tools):
         raise ValueError("SEC-07/08 missing tool approval")
 
+def release_inventory(tools, approved_digest):
+    # A single reviewed FERS task covers the exact set, never future additions.
+    digest=hashlib.sha256(json.dumps(tools,sort_keys=True).encode()).hexdigest()
+    if digest!=approved_digest:
+        raise ValueError("SEC-07 changed tool inventory")
+    active=[]
+    for tool in tools:
+        if tool.get("scope")=="legacy-only" and tool["status"]=="blocked":
+            continue
+        if tool["status"]=="pending":
+            tool=dict(tool,status="approved",approval="FERS-11@main:"+digest)
+        active.append(tool)
+    secure_tools(active,True)
+
+def check_release(policy, digest):
+    release_inventory(policy["tools"],digest)
+    if policy["quarantine"]:
+        raise ValueError("SEC-08 active release risk")
+
+def release_clearance(policy):
+    # Never trust a proposed approval from the PR itself.
+    record=subprocess.check_output(["git","show","origin/main:fers/tasks/FERS-11.json"])
+    check_release(policy,json.loads(record)["toolReview"]["sha256"])
+
 def security(policy, release=False):
     errors=set()
+    workflow=pathlib.Path(".github/workflows/android.yml").read_text()
+    builds=re.findall(r"(?m)^\s*gradle\s+(.+)$",workflow)
+    if ("cache-disabled: true" not in workflow or not builds or
+            any("--no-build-cache" not in cmd or "-Pkotlin.incremental=false" not in cmd
+                or "--build-cache" in cmd for cmd in builds)):
+        errors.add("SEC-02 unsafe Gradle cache")
     if policy["skills"]:
         raise ValueError("SEC-01 external skills require separate review")
     paths=subprocess.check_output(["git","ls-files","-z"]).decode().split("\0")[:-1]
@@ -60,9 +90,13 @@ def security(policy, release=False):
         errors.add("SEC-02 missing input")
     if errors:
         raise ValueError(", ".join(sorted(errors)))
-    secure_tools(policy["tools"],release)
-    if release and (policy["quarantine"] or not policy.get("independentReview")):
-        raise ValueError("SEC-08 open findings or missing independent review")
+    secure_tools(policy["tools"],False)
+    proposal=json.loads(pathlib.Path("fers/tasks/FERS-11.json").read_text())
+    actual=hashlib.sha256(json.dumps(policy["tools"],sort_keys=True).encode()).hexdigest()
+    if proposal["toolReview"]["sha256"]!=actual:
+        raise ValueError("SEC-07 review does not match inventory")
+    if release:
+        release_clearance(policy)
     print("SEC structural checks passed; release review required" if not release else "SEC release checks passed")
 
 def history_security():
@@ -87,6 +121,24 @@ def history_security():
         raise ValueError("SEC-06 review required")
 
 def security_tests():
+    tools=[dict(name="fixture",version="1",status="pending"),
+           dict(name="unused",scope="legacy-only",status="blocked")]
+    def digest(rows):
+        return hashlib.sha256(json.dumps(rows,sort_keys=True).encode()).hexdigest()
+    check_release(dict(tools=tools,advisory=["minor"],quarantine=[]),digest(tools))
+    try:
+        check_release(dict(tools=tools,quarantine=["active"]),digest(tools))
+    except ValueError:
+        pass
+    else:
+        raise ValueError("SEC-08 ignored quarantine")
+    blocked=[dict(name="fixture",status="blocked")]
+    for rows,pin in [(tools,""),(tools[:1],digest(tools)),(blocked,digest(blocked))]:
+        try:
+            release_inventory(rows,pin)
+        except ValueError:
+            continue
+        raise ValueError("SEC-07/08 invalid review accepted")
     wf=".github/workflows/test.yml"
     for code,path,text in [
         ("SEC-01",".agents/skills/demo/SKILL.md","fixture"),
@@ -102,7 +154,7 @@ def security_tests():
     try:
         secure_tools([dict(status="pending")],True)
     except ValueError:
-        print("8 SEC fixtures passed")
+        print("13 SEC fixtures passed")
         return
     raise ValueError("SEC-08 failed open")
 

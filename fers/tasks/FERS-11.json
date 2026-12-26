@@ -21,5 +21,11 @@
     "release-baseline",
     "owner",
     "audit"
-  ]
+  ],
+  "toolReview": {
+    "sha256": "4263b3acde9fe671da29620b51bd4da488dc3ff771779c8e15f2af436e5d22cb",
+    "decision": "proposal only until reviewed and merged into protected main",
+    "scope": "Active entries only. Never authorize blocked tools or APK publication.",
+    "tests": "13 synthetic cases, including advisory vs active risk and changed inventory. Independent review outstanding."
+  }
 }

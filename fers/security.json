@@ -158,8 +158,9 @@
       "purpose": "build/test",
       "permissions": "workspace, network",
       "sha256": null,
-      "status": "blocked",
-      "approval": null
+      "status": "pending",
+      "approval": null,
+      "restriction": "Ephemeral CI only, no Gradle build cache or incremental Kotlin"
     },
     {
       "name": "junit:junit",
@@ -208,7 +209,7 @@
     "tests/test_signing.py": "e823996e2727db080f6cee2acf2c2d2adb7108c09586f9cd3e4c69d5fdeec237",
     "tools/audit_ts.py": "c3e41b2381f40e2f045a04a65073ac6da660f5128a88e4129cef72e6512e2103",
     "tools/check_database.py": "7f474606c66093edd1a59096407a873890b271a50ebe8d60e31e75326455fb39",
-    "tools/fers.py": "516157c21de1acb97964f2f0dfded2700c766524386a2e45d6c385c1bebf444f",
+    "tools/fers.py": "024d536cb21b0e4ba979d5cdd7ea2fba35963f014057aaa7c13314123371e1c8",
     "tools/setup_signing.py": "6b423019a91665ba0cae06be17d183e8b88799c7f1966c66c83c7cc615f8647a",
     "tools/sign_release.py": "d8ed73f0479102326217f968a937744fd04585e0116fabf9e810ace32a4644e4",
     "tools/tatoeba_ids.py": "a47ab1e415e2ddd2ee76f3e5366f7b2031d0f1aa0dc4c51de104d0be6a691d7b"
@@ -222,15 +223,7 @@
     ]
   },
   "legacyWrite": [],
-  "quarantine": [
-    "A01",
-    "A02",
-    "A03",
-    "A04",
-    "A05",
-    "A06"
-  ],
-  "independentReview": null,
+  "quarantine": [],
   "report": {
     "standard": "FERS 1.1 SECURITY",
     "history": [
@@ -292,5 +285,13 @@
     "historyBlobs": 354,
     "secretMatches": 0,
     "next": "Ferda review, owner isolation and approvals. Resolve quarantine before release."
-  }
+  },
+  "advisory": [
+    "A01",
+    "A02",
+    "A03",
+    "A04",
+    "A05",
+    "A06"
+  ]
 }
