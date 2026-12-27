@@ -28,7 +28,7 @@
     "PR 5 merged c082686: Android CI 50653697883 passed including emulator API 30, all six modes, rollback, v1/v2, isolated database transfer and process restart. Guard 50653697906 passed.",
     "Production CI 50654420027 and guard 50654420038 passed on main. API 30 offline upgrade over original signed v0.6.0 retained profile and test progress. Verified public APK checksum, signatures v1/v2/v3, previous certificate, dictionary bytes and tag after download."
   ],
-  "next": "PR 16 Android CI and Ferda R7 150 + 150, then owner gate. No release.",
+  "next": "PR 16 – confirm R7 corrections on the same review sample, then owner gate. No release.",
   "phase": 6,
   "status": "LEX R7 PR 16 – independent acceptance pending",
   "release": {
@@ -251,7 +251,37 @@
         ]
       },
       "proof": "docs/LEX.md",
-      "review": "pending"
+      "review": "293/300 translations, 287/300 distractors before corrections",
+      "corrections": {
+        "base": "4f7fb06",
+        "pairs": 11745,
+        "unchanged": 279,
+        "changed": [
+          10,
+          21,
+          28,
+          40,
+          48,
+          57,
+          62,
+          64,
+          94,
+          99,
+          103,
+          144,
+          146,
+          156,
+          164,
+          189,
+          195,
+          226,
+          231,
+          279,
+          297
+        ],
+        "jvm": "passed",
+        "acceptance": "pending"
+      }
     }
   }
 }

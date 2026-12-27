@@ -192,3 +192,33 @@ otázky nemají v R7 aktivní protějšek. Nezapočítávat je jako úspěchy.
 Zachovány předchozí revize pro historii. Nový soukromý vzorek 150 + 150 ze
 seřazených zadání s trojicí, semena 946720/946721, předchozí zadání vynechána.
 Hranice 294/300 a 285/300 musí ověřit Ferda na novém vzorku.
+
+### LEX-1 · uzavření připomínek ke vzorku R7 (4f7fb06)
+
+Nezávislé hodnocení před opravami (vyhovuje / chyba / sporné) bylo
+293 / 5 / 2 pro překlady a 287 / 11 / 2 pro distraktory. Zůstává požadavek
+294 a 285 ze 300. Automatické přehrání nepotvrzuje jazykovou správnost.
+
+- 62 životopisný i biografický, 146 tympanon vedle bubínku a tympánu.
+  V opačném směru nahrazujeme neplatná zadání při zachování čísla případu
+  a španělského výrazu (156 plavit se, 226 nevolnost, 297 sportovní
+  souprava). U chándal doplněna i neúplná tepláková souprava.
+- Sporné 57 biberón je konkrétně kojenecká láhev, obecná láhev zůstává u botella.
+  U 144 ignominia vystihují hanba a potupa význam přesněji než podlost.
+  U 99 a 279 se upřímně a remover v některých kontextech významově
+  překrývají se zadáním, proto se nenabízejí jako chyby.
+- 40 a 231 odstraněny chybné psané varianty předchoz a cena pro oběd.
+  195 přijímá cuando i cuándo podle vztažného nebo tázacího užití.
+- 10, 21, 48, 64, 94, 103 a 164 vybírají odpovídající zájmena, číslovky,
+  infinitivní spojení, osoby a spojovací výrazy. Opraveno „v jednotě je síla“.
+  28 vylučuje překryv inventář, 189 vybírá předložky bez sporného de.
+  U uznaných 92, 161, 190, 223 a 300 zůstává původní význam.
+
+Přehrání stejných 150 + 150 pozic s původním pořadím a semeny reprodukovalo
+výchozí TSV beze změny. Po opravě 279 řádků zcela shodných, 20 změn v zadání
+nebo tlačítkách, č. 40 pouze změna uznávaných odpovědí a revize.
+U všech 300 právě jedna uznávaná volba. Původních 790 revizí zůstalo
+dohledatelných. Aktivní množina shodná (8 292, chráněných 999, 11 745 dvojic).
+JVM testy prošly včetně nových regresí a kontrol obou směrů.
+SHA-256 vstupního posudku 6b6a361f84346214dfc9c1c15429793bf645acbeb9893ebcbb9f4e3581922262.
+Změněné řádky čekají na potvrzení před schválením vlastníkem.

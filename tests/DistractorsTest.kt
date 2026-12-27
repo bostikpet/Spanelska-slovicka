@@ -8,7 +8,7 @@ fun main() {
         Term(it[2],it[3],it[4].split(',').filter(String::isNotBlank),it[5].split(',').filter(String::isNotBlank))
     },archive=java.io.File("app/src/main/assets/lex-archive.txt").readLines().toSet(),reduction=reduction)
     val active=lex.terms.map { it.es }.toSet()
-    check(active.size>=8000 && active.size==8292 && lex.terms.size==11746)
+    check(active.size>=8000 && active.size==8292 && lex.terms.size==11745)
     check(protectedWords.size==999 && active.containsAll(protectedWords))
     check(reduction.size==2549 && active.intersect(reduction).isEmpty())
     check(lex.revision("71ca650d4ad8c4f259d3ee40")?.prompt=="tocaya")
@@ -21,6 +21,17 @@ fun main() {
     check(lex.terms.none { it.es=="guinda" && it.cs=="višně" })
     check(lex.terms.any { it.es=="guinda" && it.cs=="višeň" })
     val translations=lex.terms.groupBy({it.es},{it.cs})
+    check(translations["previo"]==listOf("předchozí"))
+    check("oběd" !in translations.getValue("cena"))
+    check(translations["biberón"]==listOf("kojenecká láhev"))
+    check(translations["ignominia"]?.toSet()==setOf("hanba","potupa"))
+    check(translations["biográfico"]?.toSet()==setOf("životopisný","biografický"))
+    check(translations["tímpano"]?.toSet()==setOf("tympanon","tympán","bubínek"))
+    check(translations["náusea"]==listOf("nevolnost"))
+    check(translations["chándal"]?.toSet()==setOf("sportovní souprava","tepláková souprava","tepláky"))
+    check("plavit se" in translations.getValue("navegar") && "plavit" !in translations.getValue("navegar"))
+    check("v jednotě je síla" in translations.getValue("la unión hace la fuerza"))
+    check(listOf("cuando","cuándo").all { "kdy" in translations.getValue(it) })
     check(translations["buey"]==listOf("vůl"))
     check(translations["avergonzarse"]==listOf("stydět se"))
     check(translations["convertirse"]==listOf("proměnit se"))
@@ -48,9 +59,14 @@ fun main() {
         val known = pairs.groupBy({Session.match(it[p])},{Session.match(it[a])})
         if (language=="es") {
             val cases=if (reverse) mapOf(
+                "na" to "de","kdy" to "rápido","třetí" to "sordera",
+                "vytáhnout" to "remover","sportovní souprava" to "digital",
                 "spojit" to "soldar","zahrnout" to "agregar","intelektuál" to "continental",
                 "hnusný" to "malvado","zranit" to "apuñalar","dezinfikovat" to "esterilizar"
             ) else mapOf(
+                "vosotros" to "úl","cien" to "gay","mobiliario" to "inventář",
+                "tirar la toalla" to "v jednotě je síla","plebeyo" to "oni","ergo" to "dláto",
+                "verdaderamente" to "upřímně","isleño" to "pozemský",
                 "bromista" to "jaterní","tener en cuenta" to "t cs hryzat","vibración" to "příjice",
                 "dramaturgo" to "levitace","ilegalidad" to "houslista","sexualidad" to "aktivista",
                 "observar" to "detekovat","exhortar" to "požádat","ji" to "bit"
@@ -60,7 +76,7 @@ fun main() {
                 check(valid.isNotEmpty())
                 for (answer in valid) {
                     val options=index.select("general",prompt,answer,valid,rejected)
-                    check(options.size==3 && rejected !in options && options.count { it in valid }==1)
+                    check(options.size==3 && rejected !in options && options.count { it in valid }==1) { "$prompt / $answer $options" }
                 }
             }
         }

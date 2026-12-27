@@ -122,7 +122,7 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
         ("tipógrafo" to "typografka") to "tipógrafa",
         ("usuario" to "uživatelka") to "usuaria"
     )
-    private val cardinal = setOf("dva","dvě","tři","čtyři","pět","sedm","osm","devět","deset","jedenáct","dvanáct","patnáct","dvacet")
+    private val cardinal = setOf("sto","dva","dvě","tři","čtyři","pět","sedm","osm","devět","deset","jedenáct","dvanáct","patnáct","dvacet")
     private val reviewedRoles = mapOf(
         ("tocayo" to "jmenovec") to "n", ("bacilar" to "bacilární") to "adj",
         ("perfeccionista" to "perfekcionistka") to "n", ("antecesor" to "předchůdce") to "n",
@@ -170,8 +170,17 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
 
     // R7 review. Exact pairs allow unrelated senses and profile edits to survive.
     private val withdrawn = setOf("buey" to "býk", "vanilla" to "vanilka",
-        "torito" to "holoubek pruhokrídlý")
+        "torito" to "holoubek pruhokrídlý",
+        "previo" to "předchoz", "cena" to "oběd", "náusea" to "mdlo")
     private val corrected = mapOf(
+        ("la unión hace la fuerza" to "v jednote je síla") to "v jednotě je síla",
+        ("biberón" to "láhev") to "kojenecká láhev",
+        ("biográfico" to "životopisní") to "životopisný",
+        ("ignominia" to "podlost") to "potupa",
+        ("tímpano" to "lomenice") to "tympanon",
+        ("navegar" to "plavit") to "plavit se",
+        ("chándal" to "dres") to "sportovní souprava",
+        ("chándal" to "tepláková") to "tepláková souprava",
         ("avergonzarse" to "stydět") to "stydět se",
         ("convertirse" to "proměnit") to "proměnit se",
         ("concentrarse" to "soustředit") to "soustředit se",
@@ -183,7 +192,8 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
         ("programa" to "vysílání") to "pořad",
         ("torito" to "holoubek pikui") to "býček"
     )
-    private val additional = mapOf("emisión" to "vysílání", "impetuoso" to "prudký",
+    private val additional = mapOf("cuando" to "kdy", "ignominia" to "hanba",
+        "emisión" to "vysílání", "impetuoso" to "prudký",
         "soldar" to "svařit", "pestañear" to "zamrkat")
 
     val terms: List<Term>
@@ -269,6 +279,9 @@ internal class Lex(base: List<Term>, changes: Map<Pair<String,String>,String> = 
                 }
                 val next = when {
                     key in corrected -> t.copy(cs=corrected.getValue(key))
+                    t.cs=="třetí" && (t.es=="tercera" || t.es=="tercero") ->
+                        t.copy(esPos=listOf("ordinalAdjective"),csPos=listOf("ordinalAdjective"))
+                    key==("plebeyo" to "plebej") || key==("isleño" to "ostrovan") ||
                     t.es=="bromista" || key==("intelectual" to "intelektuál") ->
                         t.copy(esPos=listOf("n"),csPos=listOf("n"))
                     else -> t

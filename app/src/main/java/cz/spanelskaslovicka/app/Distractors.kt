@@ -136,19 +136,29 @@ internal class Distractors(private val language: String) {
 
     // Ambiguous in a bare prompt. Never promote even a repeated confusion to a wrong button.
     private val ambiguous = when (language) {
-        "es" -> mapOf("spojit" to "soldar", "zahrnout" to "agregar", "hnusný" to "malvado",
+        "es" -> mapOf("vytáhnout" to "remover", "spojit" to "soldar", "zahrnout" to "agregar", "hnusný" to "malvado",
             "zranit" to "apuñalar", "dezinfikovat" to "esterilizar")
-        "cs" -> mapOf("exhortar" to "požádat", "observar" to "detekovat")
+        "cs" -> mapOf("mobiliario" to "inventář", "verdaderamente" to "upřímně",
+            "exhortar" to "požádat", "observar" to "detekovat")
         else -> emptyMap()
     }
 
     // Constrain the reviewed senses, not other meanings of the same words.
     private val peers = when (language) {
         "cs" -> mapOf(
+            "tirar la toalla" to setOf("hrát si s ohněm","být jedno ucho","brát v úvahu","jít do důchodu"),
+            "vosotros" to setOf("já","ty","on","ona","my","oni","ony"),
+            "plebeyo" to peopleCs, "isleño" to peopleCs,
+            "ergo" to setOf("ale","nebo","protože","přesto","také","jinak"),
             "ji" to setOf("fí","pí","psí","tau","alfa","beta","gama"),
             "dramaturgo" to peopleCs, "bromista" to peopleCs,
             "sexualidad" to abstractCs, "ilegalidad" to abstractCs)
-        "es" -> mapOf("intelektuál" to setOf("historiador","novelista","periodista","arquitecto",
+        "es" -> mapOf(
+            "kdy" to setOf("dónde","cómo","adonde","nunca","siempre"),
+            "sportovní souprava" to setOf("chaleco","camisa","abrigo","vestido","chaqueta","sombrero"),
+            "na" to setOf("sin","tras","desde","entre"),
+            "třetí" to setOf("cuarto","quinto","sexto","séptimo","octavo","noveno","décimo"),
+            "intelektuál" to setOf("historiador","novelista","periodista","arquitecto",
             "escritor","profesor","compositor","activista","violinista"))
         else -> emptyMap()
     }
