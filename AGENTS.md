@@ -1,4 +1,4 @@
-# AGENTS.md — PetFerda – Klábosník
+# AGENTS.md — Klábosník
 
 Platí pro celý repozitář. Před každou prací načti tento soubor, STATE.json a relevantní dokumentaci, pokud existují.
 
@@ -35,7 +35,7 @@ Platí pro celý repozitář. Před každou prací načti tento soubor, STATE.js
 - Zachovej text „Autoři aplikace: Petr Boštík a Ferda“ dole na hlavní obrazovce a v části O aplikaci s verzí z nainstalovaného balíčku.
 
 ## Závazné od 0.9.0
-- Oficiální název je PetFerda – Klábosník bez sloganu. Zachovej autory, původní applicationId, podpis, české rozhraní a Azulejo pro španělštinu.
+- Historické znění RULE-023 do 0.9.2 (název nahrazen rozhodnutím níže). Oficiální název je PetFerda – Klábosník bez sloganu. Zachovej autory, původní applicationId, podpis, české rozhraní a Azulejo pro španělštinu.
 - Pravidla výslovnosti platí pro cílový jazyk konkrétní otázky. Při jediném jazyce skryj výběr. Používej společný systém, stabilní ID a konfiguraci podle docs/PACKAGES.md. Udržuj všech šest kombinací v každém zdroji, oddělené výsledky a obnovu balíčků. Anglické příklady patří jen do testů.
 - Obecný slovník, Fiesta 1 a Fráze a věty jsou offline součástí APK. Tatoeba musí zachovat 2 616 originálních vazeb, doložené alternativy a úplné přiřazení autorů a licencí. Před změnou obsahu opakuj audit podle docs/TATOEBA.md. Nezveřejňuj neověřená data.
 - Při změnách ZIP importu testuj neúspěch bez změny dat, aktualizaci, přidání učebnice a obnovu na čisté instalaci. Při vydání testuj přechod přes poslední podepsanou verzi. Aktualizace otisků pravidel a vydávací značky pro 0.9.0 vychází z výslovného požadavku vlastníka.
@@ -55,3 +55,10 @@ Platí pro celý repozitář. Před každou prací načti tento soubor, STATE.js
 - Před zahájením otevři docs/FERS.md, fers/registry.json, aktuální zadání podle STATE.json a historii. Každý schválený bod eviduj pod stabilním ID včetně akceptace a ověřitelného důkazu. Původní závazky a otevřené položky neodstraňuj ani neodkládej.
 - Používej python3 -I tools/fers.py check. Dokončení etapy vyhlašuje pouze ověřená brána gate. Chybějící důkaz, neúspěšný nebo přeskočený povinný test blokuje výsledek. Každou významnou reprodukovatelnou opravu pokryj regresí.
 - Změny pravidel, testů, registru a kontrol vyžadují souhlas vlastníka. Významné etapy, změny kontrol a nesrovnalosti vyžadují nezávislý audit Ferdy podle S08. Nepotvrzuj jej za auditora ani vlastníka. Chraň data, původní podpis a shodu testovaného a vydaného APK. Seskupuj změny a ověřuj pouze relevantní vstupy bez vynechání povinných kontrol.
+
+## Rozhodnutí vlastníka 27. 12. 2026 · Klábosník 1.0
+
+- RULE-023 má od 1.0 oficiální název „Klábosník“ bez sloganu. Zachovej autory Petr Boštík a Ferda, balíček a podpis. Andaluská keramika je zmrazena. Měň jen funkčnost, čitelnost a přístupnost v rámci schváleného zadání.
+- K05 vyžaduje na každé obrazovce samostatnou pravou dolní patičku z metadat instalovaného APK přístupnou i s klávesnicí. Kontroluj tests/offline_apk.py.
+- K06 a K07 udržuj docs/PACKAGES.md, importér, export, zadání pro AI a tři vzorové ZIP společně. Ověř jejich skutečný import v RegressionRunner. K09 zachovává pět automatických úrovní.
+- K04, K08 a K11 odložil vlastník. Původní hlášení i export zachovej. K13 pouze k posouzení bez přenosu znalostí. Před veřejným vydáním ověř na fyzickém Androidu skutečnou soukromou vrstvu a zachování dat dle docs/FERS.md.

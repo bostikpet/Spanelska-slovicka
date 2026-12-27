@@ -1783,5 +1783,241 @@
       ]
     }
   },
-  "statusHistory": []
+  "statusHistory": [
+    {
+      "task": "FINAL-1",
+      "id": "K01",
+      "from": "implemented",
+      "to": "implemented",
+      "evidence": {
+        "tests/ModesTest.kt": "f3aba46a10163a524274e48fa169d9790cdb6feb08ae0f965a70e058655d1ff0",
+        "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt": "95173802a1a1cafe65c2367f9ed502b3ad52c3b709a8eac392f0aa93016daa5d"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K02",
+      "from": "implemented",
+      "to": "implemented",
+      "evidence": {
+        "tests/DistractorsTest.kt": "00741ffcf02ef942125c56bbec6402e181294ee98a67cfad0af41ceac618960a",
+        "docs/LEX.md": "873500adccd6ce44b242edd8c269aa0ae88c1317a7594770cb20d4ede8006149"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K03",
+      "from": "partial",
+      "to": "implemented",
+      "evidence": {
+        "tests/AdaptiveTest.kt": "ccad61edf70d501b0d3cb9088682cd4b40be573ff33d4feeffece74c1dd6a459",
+        "app/src/main/java/cz/spanelskaslovicka/app/Distractors.kt": "0653c476376a0a6cdc727a24e2fea4a54373c1ee317034301aaf045630e2366c"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K04",
+      "from": "deferred",
+      "to": "deferred",
+      "evidence": {
+        "docs/SPEC.md": "242bcde9f529ec99557e40022ef625e307d4826d7c5e97d2fbdb2d8614ee58b7"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K05",
+      "from": "missing",
+      "to": "implemented",
+      "evidence": {
+        "tests/offline_apk.py": "a935c3c3c84a867832871bc1c12175142aff21fbb065f6ff90b00c7694893c0d",
+        "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt": "4c4e1da2e1885caf5fefe7448f1c8e583f14b2951dee0e290d7dbe05e72eebc0",
+        "AGENTS.md": "ef7c92adda05b3443b3b322ab2a69d4bd6b0432b82eec92283e578ec5a995fd4"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K06",
+      "from": "missing",
+      "to": "implemented",
+      "evidence": {
+        "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt": "95173802a1a1cafe65c2367f9ed502b3ad52c3b709a8eac392f0aa93016daa5d",
+        "docs/PACKAGES.md": "8d818866e3ff809e5941e14f798f396d0bb6cd31719816f4661a5db1d02472e5",
+        "app/src/main/java/cz/spanelskaslovicka/app/Packages.kt": "4093834ca56278e1fd423e289247f6b7e1ff9907b6c758e47060b3de7cc6e497",
+        "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt": "4c4e1da2e1885caf5fefe7448f1c8e583f14b2951dee0e290d7dbe05e72eebc0",
+        "app/build.gradle.kts": "453c5478a1488b7a9d0018fcbae19552c6e0240e99f5dd630a7a2fcf3ea7142e"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K07",
+      "from": "missing",
+      "to": "implemented",
+      "evidence": {
+        "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt": "95173802a1a1cafe65c2367f9ed502b3ad52c3b709a8eac392f0aa93016daa5d",
+        "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt": "4c4e1da2e1885caf5fefe7448f1c8e583f14b2951dee0e290d7dbe05e72eebc0",
+        "app/src/main/assets/examples/book.zip": "b1c7954a8fce0fa9f4161b61ea5855dec2e3a2b33e45933be2a7ab78b1c4ed1b",
+        "app/src/main/assets/examples/dictionary.zip": "2f1450d0014477cc6b30357d0d7f6457e3c3f2617a25075e822eea49b254e2df",
+        "app/src/main/assets/examples/phrases.zip": "042e7388438f041ad0565b4a18a670ca556dcef40ec0969f677142cf448f948a"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K08",
+      "from": "partial",
+      "to": "deferred",
+      "evidence": {
+        "docs/SPEC.md": "242bcde9f529ec99557e40022ef625e307d4826d7c5e97d2fbdb2d8614ee58b7",
+        "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt": "4c4e1da2e1885caf5fefe7448f1c8e583f14b2951dee0e290d7dbe05e72eebc0"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K09",
+      "from": "partial",
+      "to": "implemented",
+      "evidence": {
+        "tests/AdaptiveTest.kt": "ccad61edf70d501b0d3cb9088682cd4b40be573ff33d4feeffece74c1dd6a459",
+        "app/src/main/java/cz/spanelskaslovicka/app/Adaptive.kt": "f6524c938bf0b3d6fa476b863307715f77fdb5a5e9053e49283387350decbd0e",
+        "app/src/main/java/cz/spanelskaslovicka/app/Session.kt": "a5735baacdf422515902abd8db267813f46c930182606f2e4ebb7293c7311e82"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K10",
+      "from": "implemented",
+      "to": "implemented",
+      "evidence": {
+        "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt": "95173802a1a1cafe65c2367f9ed502b3ad52c3b709a8eac392f0aa93016daa5d",
+        "tests/offline_apk.py": "a935c3c3c84a867832871bc1c12175142aff21fbb065f6ff90b00c7694893c0d"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K11",
+      "from": "deferred",
+      "to": "deferred",
+      "evidence": {
+        "docs/SPEC.md": "242bcde9f529ec99557e40022ef625e307d4826d7c5e97d2fbdb2d8614ee58b7"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K12",
+      "from": "implemented",
+      "to": "implemented",
+      "evidence": {
+        "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt": "95173802a1a1cafe65c2367f9ed502b3ad52c3b709a8eac392f0aa93016daa5d",
+        "tests/AdaptiveTest.kt": "ccad61edf70d501b0d3cb9088682cd4b40be573ff33d4feeffece74c1dd6a459"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K13",
+      "from": "investigation_only",
+      "to": "investigation_only",
+      "evidence": {
+        "docs/SPEC.md": "242bcde9f529ec99557e40022ef625e307d4826d7c5e97d2fbdb2d8614ee58b7"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "K14",
+      "from": "partial",
+      "to": "implemented",
+      "evidence": {
+        "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt": "95173802a1a1cafe65c2367f9ed502b3ad52c3b709a8eac392f0aa93016daa5d",
+        "app/src/main/java/cz/spanelskaslovicka/app/Packages.kt": "4093834ca56278e1fd423e289247f6b7e1ff9907b6c758e47060b3de7cc6e497",
+        "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt": "4c4e1da2e1885caf5fefe7448f1c8e583f14b2951dee0e290d7dbe05e72eebc0",
+        "docs/LEX.md": "873500adccd6ce44b242edd8c269aa0ae88c1317a7594770cb20d4ede8006149"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "RULE-023",
+      "from": "standing",
+      "to": "implemented",
+      "evidence": {
+        "tests/offline_apk.py": "a935c3c3c84a867832871bc1c12175142aff21fbb065f6ff90b00c7694893c0d",
+        "app/src/main/res/values/identity.xml": "99f530ddb590a8712636f72f7e7562c22d79ec0b1d7f2c2eaca6fdd3f94f0246",
+        "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt": "4c4e1da2e1885caf5fefe7448f1c8e583f14b2951dee0e290d7dbe05e72eebc0",
+        "AGENTS.md": "ef7c92adda05b3443b3b322ab2a69d4bd6b0432b82eec92283e578ec5a995fd4"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "LEX-01",
+      "from": "required",
+      "to": "implemented",
+      "evidence": {
+        "docs/LEX.md": "873500adccd6ce44b242edd8c269aa0ae88c1317a7594770cb20d4ede8006149",
+        "tests/LexTest.kt": "b1fda52e230562ad48e2dc9ffa7ac86711460c58ab6e80ef97bf8702e1b36eb8",
+        "tests/DistractorsTest.kt": "00741ffcf02ef942125c56bbec6402e181294ee98a67cfad0af41ceac618960a",
+        "tests/lex-protected.txt": "54b9ef45c80254821c8374a1f49b20739fac6295a9506422254914867df4998e",
+        "app/src/main/java/cz/spanelskaslovicka/app/Packages.kt": "4093834ca56278e1fd423e289247f6b7e1ff9907b6c758e47060b3de7cc6e497",
+        "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt": "95173802a1a1cafe65c2367f9ed502b3ad52c3b709a8eac392f0aa93016daa5d"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "LEX-02",
+      "from": "required",
+      "to": "implemented",
+      "evidence": {
+        "docs/LEX.md": "873500adccd6ce44b242edd8c269aa0ae88c1317a7594770cb20d4ede8006149",
+        "tests/LexTest.kt": "b1fda52e230562ad48e2dc9ffa7ac86711460c58ab6e80ef97bf8702e1b36eb8"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "LEX-03",
+      "from": "required",
+      "to": "implemented",
+      "evidence": {
+        "docs/LEX.md": "873500adccd6ce44b242edd8c269aa0ae88c1317a7594770cb20d4ede8006149",
+        "tests/LexTest.kt": "b1fda52e230562ad48e2dc9ffa7ac86711460c58ab6e80ef97bf8702e1b36eb8"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "LEX-04",
+      "from": "required",
+      "to": "implemented",
+      "evidence": {
+        "docs/LEX.md": "873500adccd6ce44b242edd8c269aa0ae88c1317a7594770cb20d4ede8006149",
+        "tests/DistractorsTest.kt": "00741ffcf02ef942125c56bbec6402e181294ee98a67cfad0af41ceac618960a"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "LEX-05",
+      "from": "required",
+      "to": "implemented",
+      "evidence": {
+        "docs/LEX.md": "873500adccd6ce44b242edd8c269aa0ae88c1317a7594770cb20d4ede8006149",
+        "tests/LexTest.kt": "b1fda52e230562ad48e2dc9ffa7ac86711460c58ab6e80ef97bf8702e1b36eb8"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "LEX-06",
+      "from": "required",
+      "to": "implemented",
+      "evidence": {
+        "docs/LEX.md": "873500adccd6ce44b242edd8c269aa0ae88c1317a7594770cb20d4ede8006149",
+        "tests/LexTest.kt": "b1fda52e230562ad48e2dc9ffa7ac86711460c58ab6e80ef97bf8702e1b36eb8"
+      }
+    },
+    {
+      "task": "FINAL-1",
+      "id": "LEX-07",
+      "from": "required",
+      "to": "implemented",
+      "evidence": {
+        "docs/LEX.md": "873500adccd6ce44b242edd8c269aa0ae88c1317a7594770cb20d4ede8006149",
+        "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt": "95173802a1a1cafe65c2367f9ed502b3ad52c3b709a8eac392f0aa93016daa5d",
+        "app/src/main/java/cz/spanelskaslovicka/app/Packages.kt": "4093834ca56278e1fd423e289247f6b7e1ff9907b6c758e47060b3de7cc6e497",
+        "app/src/main/java/cz/spanelskaslovicka/app/MainActivity.kt": "4c4e1da2e1885caf5fefe7448f1c8e583f14b2951dee0e290d7dbe05e72eebc0"
+      }
+    }
+  ]
 }

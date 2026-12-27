@@ -80,3 +80,22 @@ Přesná shoda původních řetězců obecného slovníku a Fiesty zahrnuje 311 
 SQLite 3 přidává sloupec history.given a index bez přepisu řádků. Při chybě nebo částečné odpovědi se ukládá konkrétní vstup. Zálohy v1 a v2 bez pole dostanou null. Exporty uchovávejte soukromě. Dvě stejné normalizované chyby z nejvýše šesti posledních ostrých pokusů od poslední správné odpovědi ve stejném režimu jsou signálem záměny. Částečné odpovědi včetně drobných překlepů a Nevím se za záměnu nepovažují. Chybný text se nikdy nevkládá přímo do nabídek. Pouze zvýhodní již přípustnou možnost. Nácvik nemění plán ani odhad úspěšnosti.
 
 Úprava obou otisků chrání nová pravidla na žádost vlastníka. Vydávací postup ověřuje podpis a instalaci přes sestavení 74.
+
+## Klábosník 1.0 · rozhodnutí vlastníka 27. 12. 2026
+
+Oficiální název Klábosník nahrazuje starší název RULE-023. Autoři Petr Boštík a Ferda.
+Andaluská keramika, typografie i ovládání zůstávají. Patička vpravo dole uvádí verzi
+a kód instalovaného APK ve vlastním prostoru pod posuvníkem. K04, K08 a K11 odloženy
+vlastníkem, K13 bez souhlasu neimplementovat. Hlášení překladů a export zůstávají.
+
+Nastavení → Jazykové balíčky zobrazuje stav doplňku obecného slovníku, jeho verzi,
+počet řádků pásem a podíl aktivních hesel s dostupným pásmem. Bez vrstvy je pokrytí nulové.
+Vlastní verze doplňku se nemíchá s verzí APK. Při instalaci novější vrstvy se předchozí
+doplněk včetně jeho oprav nahradí. Předem dokonči test a exportuj zálohu.
+Specifikace se balí přímo z docs/PACKAGES.md. Ukázky lze exportovat zvlášť, nejsou
+součástí aktivního katalogu do výslovného importu. Zadání pro AI se kopíruje i se specifikací.
+
+K03 využívá dostupné značky a výslovné jazykové signály. Neznámá gramatika zůstává neutrální.
+K09 převádí dosavadní skóre znalostí a posledních výsledků na pět cílů 0, 4, 8, 12, 16.
+Nové výrazy se řadí podle vzdálenosti od cíle. Přepočet může obtížnost zvýšit i snížit.
+Výběr lekcí, intervaly a oddělení zdrojů, směrů a způsobů odpovědí se nemění.

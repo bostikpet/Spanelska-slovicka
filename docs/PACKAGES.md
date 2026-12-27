@@ -1,6 +1,6 @@
-# PetFerda – Klábosník · místní balíčky 1
+# Klábosník · místní balíčky 1
 
-Jeden ZIP může přidat celý jazyk, jeden zdroj i několik aktualizací. Jazyk rozhraní a překladů zůstává čeština. Soubory [anglická ukázka](../app/src/androidTest/assets/english.zip) a [aktualizace s učebnicí](../app/src/androidTest/assets/english-v2.zip) slouží pouze k testování mimo produkční APK. Rozbalením získáš úplné příklady.
+Jeden ZIP může přidat celý jazyk, jeden zdroj i několik aktualizací. Jazyk rozhraní a překladů zůstává čeština. Tři samostatné ukázkové ZIP lze uložit z obrazovky Jazykové balíčky. Neinstalují se automaticky.
 
 ## Vytvoření
 
@@ -24,7 +24,7 @@ Připrav soubor data.json podle příkladu. Ulož ho jako UTF-8 bez BOM. Toto je
       "theme": "plain"
     },
     "license": {
-      "author": "PetFerda",
+      "author": "Petr Boštík a Ferda",
       "name": "CC0-1.0",
       "url": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
@@ -73,3 +73,20 @@ Všechna pole v ukázce jsou povinná. Další pole, duplicitní klíče, deseti
 ZIP musí mít jediný běžný soubor v kořeni se jménem 64 malých hexadecimálních znaků a příponou .json. Podporován je standardní ZIP bez komentářů, rozšířených polí, odkazů, šifrování a ZIP64, metoda STORED nebo DEFLATED. Volitelný datový deskriptor používá čtyřbajtovou signaturu. Limit je 4 MiB JSON a 4 MiB + 64 KiB pro archiv. JSON má nejvýše 120 000 hodnot včetně polí a objektů a hloubku nejvýše 10 od kořene. Celý importovaný katalog má nejvýše 8 MiB v kompaktní serializaci Android JSON. Záloha včetně historie, profilu a balíčků má limit 32 MiB.
 
 Aplikace nic nerozbaluje na disk. Kontroluje obě hlavičky, délky, CRC a SHA-256, poté datovou strukturu i výsledný katalog. Změny ukládá společně v transakci. Před obnovou se kontrolují zdroje z přenášeného profilu, takže na druhém zařízení nemusí být předem nainstalovány. Obnova nahradí i místní balíčky verzemi ze zálohy. Před aktualizací a obnovou je vhodné exportovat aktuální stav.
+
+## Univerzální zadání pro AI
+
+Podle přiložené specifikace Klábosníku vytvoř offline ZIP formátu 1. Jazyk, druh zdroje, obsah, členění lekcí a skutečné licenční údaje převezmi z mých podkladů. Chybějící údaje si vyžádej. Nevymýšlej překlady, autorství ani licenci. Zachovej stávající ID a při aktualizaci zvyš verzi. Uveď doložené alternativy. Ověř v obou směrech jedinečnost dvojic a dostupnost dvou nesprávných voleb. Zkontroluj limity, strukturu a SHA-256 přesných bajtů JSON. Vrať hotový ZIP a výsledek kontrol. Pokud ZIP nelze vytvořit, vrať JSON a postup zabalení podle specifikace.
+
+## Doplňky obecného slovníku
+
+Samostatný formát doplňku má místo pole sources objekt lex. Nekombinuj obě varianty.
+Kořen obsahuje pouze format rovný 1 a lex. ZIP, kódování i bezpečnostní omezení platí stejně.
+Objekt lex má právě šest polí. base je SHA-256 základní SQLite, version kladné celé
+číslo vyšší než instalovaná verze, source popis původu do 256 znaků, license licenční údaje
+do 4096 znaků. changes je pole až 256 trojic [španělské heslo, původní překlad, nový překlad]
+s jedinečným původním párem. bands obsahuje až 20 000 dvojic [heslo, pásmo] s jedinečným
+heslem a celočíselným pásmem 1 nebo 2. Texty uvnitř obou polí mají nejvýše 128 znaků.
+Alespoň jedno pole musí být neprázdné. Nevymýšlej frekvence. U neprázdných pásem
+je nutné pokrytí alespoň 90 % aktivních hesel. Aktualizace nahrazuje celý doplněk,
+včetně předchozích oprav. Dokonči rozehraný test a ulož si předem zálohu.

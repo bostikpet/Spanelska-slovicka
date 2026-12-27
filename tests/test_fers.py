@@ -127,6 +127,19 @@ class GateTests(unittest.TestCase):
     def validate(self):
         fers.validate(self.data,self.task,self.state)
 
+    def test_final_scope(self):
+        task=fers.read("fers/tasks/FINAL-1.json")
+        task["kind"]="release"
+        current=dict(task["existing"])
+        proofs={key:dict(case=1) for key in current}
+        self.assertRaises(ValueError,fers.completion,task,current,proofs)
+        proofs["LEX-07"]["docs/LEX-device.md"]="fixture"
+        fers.completion(task,current,proofs)
+        self.assertRaises(ValueError,fers.completion,task,current,dict(proofs,K05={}))
+        self.assertRaises(ValueError,fers.completion,task,dict(current,K09="deferred"),proofs)
+        task["points"].pop("LEX-02")
+        self.assertRaises(ValueError,fers.completion,task,current,proofs)
+
     def test_complete(self):
         self.validate()
 
@@ -220,5 +233,5 @@ class GateTests(unittest.TestCase):
 if __name__=="__main__":
     suite=unittest.defaultTestLoader.loadTestsFromTestCase(GateTests)
     count=suite.countTestCases()
-    fers.require(count>=24,"Chybí povinné regrese")
+    fers.require(count>=25,"Chybí povinné regrese")
     enforce(unittest.TextTestRunner(verbosity=2).run(suite),count)

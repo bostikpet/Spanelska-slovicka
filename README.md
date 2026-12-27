@@ -1,4 +1,4 @@
-# PetFerda – Klábosník
+# Klábosník
 
 [Formát a příklady balíčků](docs/PACKAGES.md)
 [Tatoeba • Fráze a věty](docs/TATOEBA.md) · [Autoři a licence vět](app/src/main/assets/books/credits.txt)

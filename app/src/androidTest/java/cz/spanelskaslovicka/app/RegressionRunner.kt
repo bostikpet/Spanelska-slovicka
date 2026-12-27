@@ -117,6 +117,8 @@ class RegressionRunner : Instrumentation() {
             store.saveProfile(Packages.importZip(store.profile(),bytes.toByteArray().inputStream()))
             check(store.exportData().toString()==before)
             check(store.lexicon.lex.frequency.keys==keys.toSet())
+            val summary=Packages.coverage(lex,store.lexicon.lex)
+            check("10612" in summary && "8292 z 8292" in summary && "100,00" in summary && "v1" in summary)
             val active=checkNotNull(store.start("mixed","choice",18))
             check(active.ids.size==20)
             LearningStore(ctx,"lex-transfer-test.db").use { other ->
@@ -148,6 +150,29 @@ class RegressionRunner : Instrumentation() {
         check(source.lexicon.search("dum").any { "dům" in it })
         val profile = source.profile().put("name","Test").put("mode","write").put("write","mixed")
         check(profile.getString("choice") == "es-cs")
+        source.saveProfile(profile)
+        val spec = ctx.assets.open("PACKAGES.md").bufferedReader().use { it.readText() }
+        check("Univerzální zadání pro AI" in spec)
+        val example = spec.substringAfter("```json").substringBefore("```").trim().toByteArray()
+        val specZip = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(specZip).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry(example.inputStream().sha256()+".json"))
+            zip.write(example)
+        }
+        check(Packages.validate(Packages.importZip(profile,specZip.toByteArray().inputStream())).size==1)
+        for (kind in listOf("dictionary","phrases","book")) {
+            val sample=ctx.assets.open("examples/$kind.zip").use { it.readBytes() }
+            val key="pack_en_sample_$kind"
+            val next=Packages.importZip(source.profile(),sample.inputStream())
+            source.saveProfile(next)
+            val stored=source.profile()
+            val entry=Packages.validate(stored).getValue(key)
+            check(entry.getString("kind")==kind && entry.getJSONArray("lessons").length()==(if(kind=="book") 2 else 1))
+            check(key in source.books.titles)
+            val duplicate=runCatching { Packages.importZip(stored,sample.inputStream()) }.exceptionOrNull()
+            check(duplicate is Packages.Rejected && "už je" in duplicate.message.orEmpty())
+            check(source.profile().toString()==stored.toString())
+        }
         source.saveProfile(profile)
         val layer=JSONObject().put("base",source.lexicon.version).put("version",1)
             .put("source","fixture").put("license","CC0").put("bands",JSONArray())

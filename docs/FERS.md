@@ -97,3 +97,18 @@ Běžná práce využívá původní rozlišení etap FERS 1.0. Bez nového form
 Při nezávislé revizi této etapy ověř také toolReview v úkolu FERS-11 a odpovídající seznam tools. Souhlas vlastníka s tímto přesným stromem zahrnuje společný seznam používaných nástrojů. Do sloučení zůstává návrhem. Pro vydání se kontroluje SHA-256 celého seznamu proti záznamu na chráněné main. Změny seznamu vyžadují novou schválenou revizi pravidel, nikoli přepis historického úkolu. Samostatné políčko nezávislého auditu se nevyplňuje. Skutečný audit a souhlas pro každé vydání ověřuje původní brána FERS nad konkrétním stromem. Úspěšná technická kontrola sama nikdy neopravňuje k publikaci.
 
 Android CI při vývoji vynucuje vypnutou Gradle cache a inkrementální kompilaci Kotlinu. Tím omezuje expozici A03, zranitelnost tím není opravena. Skutečná publikace vyžaduje typ release, předchozí schválení seznamu a stávající ověření konkrétního APK.
+
+## FINAL-1 · rozhodnutí vlastníka 27. 12. 2026
+
+Aktuální stavy jsou v statusHistory jediného registru. Původní stav a kritéria zůstávají
+jako historie. FINAL-1 přiřazuje také existující LEX-01 až LEX-07 a RULE-023.
+K14 je výslovně schválen v tomto zadání. Název RULE-023 je od 1.0 Klábosník.
+K08 je nově odložen rozhodnutím vlastníka. K04 a K11 zůstávají odložené, K13 bez implementace.
+Hodnota implemented označuje realizaci. Nezávislé schválení nad stromem i potvrzení
+vlastníka nadále vyžaduje gate. Nová etapa nezískává souhlas z PR 16 automaticky.
+
+FINAL-1 a každé vydání vyžadují přiřazení všech 22 ID, příslušné stavy a ověřené otisky
+důkazů. U vydání navíc musí LEX-07 odkazovat na docs/LEX-device.md s výsledkem skutečného
+offline importu soukromé vrstvy na fyzickém Androidu, identifikací testovaného APK a vrstvy
+a kontrolou zachování dat. Obsah a pravost protokolu ověří Ferda a vlastník. Bez jejich
+potvrzení nevydávat. ZIP ani osobní data neukládat. FINAL-1 je aplikační etapa bez publikace.

@@ -84,15 +84,33 @@ class MainActivity : Activity() {
 
     private fun activeLanguage() = store.books.language(store.profile().optString("source","general"))
 
+    private val apkVersion by lazy {
+        val info = packageManager.getPackageInfo(packageName,0)
+        "${info.versionName} (${info.versionCode})"
+    }
+
     private fun screen(name: String? = null, language: Language = activeLanguage()) {
         speech.stop()
         showingSpeech = false
         atHome = name != null
         currentFocus?.let { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(it.windowToken,0) }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        setContentView(ScrollView(this).apply { addView(root) })
+        val scroll = ScrollView(this).apply { addView(root) }
         ui = Azulejo(this,root,night,name,language)
         panel = ui.body
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(ui.paper)
+            addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+            addView(TextView(this@MainActivity).apply {
+                text = apkVersion
+                textSize = 12f
+                setTextColor(ink)
+                gravity = android.view.Gravity.END
+                val pad = (resources.displayMetrics.density*8).toInt()
+                setPadding(pad,0,pad,pad/2)
+            },LinearLayout.LayoutParams(-1,-2))
+        })
     }
 
     private fun label(value: String, size: Float = 18f, tint: Int = ink) = ui.label(value,size,tint)
@@ -356,15 +374,28 @@ class MainActivity : Activity() {
         button("Exportovat označené překlady") { startActivityForResult(android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply { type="application/json"; addCategory(android.content.Intent.CATEGORY_OPENABLE); putExtra(android.content.Intent.EXTRA_TITLE,"klabosnik-chyby.json") },43) }
         button("Domů") { home() }
         label("O aplikaci",21f)
-        val info = packageManager.getPackageInfo(packageName,0)
-        label("${getString(R.string.app_name)} · ${info.versionName} (${info.versionCode})",15f)
+        label("${getString(R.string.app_name)} · $apkVersion",15f)
         label(authors,14f)
         label("Výsledky",24f)
         label(store.statistics(),16f)
     }
+    private val exports = mapOf(45 to "PACKAGES.md",46 to "examples/dictionary.zip",
+        47 to "examples/phrases.zip",48 to "examples/book.zip")
+
+    private fun exportPackageFile(request: Int) {
+        val path = exports.getValue(request)
+        startActivityForResult(android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
+            type = if (path.endsWith(".zip")) "application/zip" else "text/markdown"
+            addCategory(android.content.Intent.CATEGORY_OPENABLE)
+            putExtra(android.content.Intent.EXTRA_TITLE,path.substringAfterLast('/'))
+        },request)
+    }
+
     private fun packagesScreen() {
         screen()
         label("Jazykové balíčky",26f)
+        val layer = store.profile().optJSONObject("lex")
+        label(Packages.coverage(layer,store.lexicon.lex),16f)
         button("Přidat nebo aktualizovat ze ZIP",true) {
             startActivityForResult(android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
                 type="application/zip"
@@ -372,6 +403,17 @@ class MainActivity : Activity() {
             },44)
         }
         button("Zpět do nastavení") { settingsScreen() }
+        label("Tvorba balíčků",20f)
+        button("Uložit specifikaci") { exportPackageFile(45) }
+        button("Kopírovat zadání pro AI") {
+            val text = assets.open("PACKAGES.md").bufferedReader().use { it.readText() }
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Klábosník",text))
+            notice("Zkopírováno včetně specifikace.")
+        }
+        button("Uložit vzor slovníku") { exportPackageFile(46) }
+        button("Uložit vzor frází") { exportPackageFile(47) }
+        button("Uložit vzor učebnice") { exportPackageFile(48) }
         for ((key,title) in store.books.titles) label("${store.books.language(key).name} · $title",16f)
     }
 
@@ -380,10 +422,11 @@ class MainActivity : Activity() {
         importDialog = AlertDialog.Builder(this).setMessage("Kontroluji obsah balíčku…")
             .setCancelable(false).show()
         Thread {
+            var preview = ""
             val result = runCatching {
                 checkNotNull(contentResolver.openInputStream(uri)).use { Packages.importZip(profile,it) }.also {
                     if (it.optJSONObject("lex")?.optInt("version")!=profile.optJSONObject("lex")?.optInt("version"))
-                        store.lexicon.validate(it)
+                        preview = Packages.coverage(it.getJSONObject("lex"),store.lexicon.validate(it))
                 }
             }
             runOnUiThread {
@@ -392,7 +435,12 @@ class MainActivity : Activity() {
                 importDialog = null
                 val updated = result.getOrNull()
                 if (updated == null) {
-                    notice("Import se nezdařil. Zkontroluj formát, verzi a integritu balíčku.")
+                    val cause = result.exceptionOrNull()
+                    notice(when (cause) {
+                        is Packages.Rejected -> cause.message!!
+                        is java.io.IOException, is SecurityException -> "Soubor nelze přečíst. Zkontroluj přístup."
+                        else -> "Neplatná struktura, identifikátory nebo obsah balíčku."
+                    })
                     return@runOnUiThread
                 }
                 val lex=updated.optJSONObject("lex")
@@ -401,9 +449,12 @@ class MainActivity : Activity() {
                         notice("Před aktualizací slovníku dokonči rozpracovaný test.")
                         return@runOnUiThread
                     }
-                    confirm("Aktualizovat obecný slovník?", "Verze "+lex.getInt("version")+" · "+lex.getString("source")+
+                    confirm("Aktualizovat obecný slovník?", preview+"\n"+lex.getString("source")+
                         "\nPoužij pouze důvěryhodný soubor. Předchozí doplněk bude nahrazen. Historie zůstane uložená.", "Nainstalovat") {
-                        runCatching { store.saveProfile(updated) }.onSuccess { recreate() }
+                        runCatching { store.saveProfile(updated) }.onSuccess {
+                            notice("Slovník aktualizován na verzi "+lex.getInt("version")+".")
+                            recreate()
+                        }
                             .onFailure { notice("Slovník nelze aktualizovat.") }
                     }
                     return@runOnUiThread
@@ -543,10 +594,15 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
-        if(resultCode != RESULT_OK || requestCode !in 41..44) return
+        if(resultCode != RESULT_OK || requestCode !in 41..48) return
         val uri = data?.data ?: return
         try {
-            if (requestCode == 44) importPackage(uri)
+            if (requestCode in exports) {
+                assets.open(exports.getValue(requestCode)).use { input ->
+                    checkNotNull(contentResolver.openOutputStream(uri,"wt")).use { input.copyTo(it) }
+                }
+                notice("Uloženo")
+            } else if (requestCode == 44) importPackage(uri)
             else if (requestCode == 42) {
                 preview(checkNotNull(contentResolver.openInputStream(uri)).use { backups.read(it) })
             } else {

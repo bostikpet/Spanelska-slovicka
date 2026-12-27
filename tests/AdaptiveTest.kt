@@ -16,6 +16,18 @@ fun main() {
     check(g.penalty(Grammar.read("es",listOf("yo","no","fui")))==0)
     check(g.penalty(Grammar.read("es",listOf("él","está")))>=100)
     check(Grammar.read("en",listOf("she","will")).tense!=Grammar.read("en",listOf("she","was")).tense)
+    val kinds = listOf(listOf("Go now.","Go far.","Go out."),
+        listOf("Is it?","Do we?","Is he?"),listOf("I run.","I sit.","I eat."))
+    val index = Distractors("en")
+    kinds.flatten().forEachIndexed { i,text -> index.add("fixture","p$i",text) }
+    for ((i,group) in kinds.withIndex()) {
+        val options=index.select("fixture","p${3*i}",group.first(),listOf(group.first()))
+        check(options.toSet()==group.toSet()) { options }
+    }
+    val targets=(0..60).map { wins ->
+        Adaptive.target(List(60){4}, List(60){ if(it<wins) Result.CORRECT else Result.WRONG })
+    }
+    check(targets.distinct()==listOf(0,4,8,12,16) && targets==targets.sorted())
     val learners=listOf(Result.CORRECT,Result.WRONG)
     val levels=learners.map { outcome -> Adaptive.target(List(60){2},List(60){outcome}) }
     val pool=(1..100).map { Candidate("f$it",null,prompt=if (it<=50) "extraordinary$it" else "I went to school because I like reading $it") }
