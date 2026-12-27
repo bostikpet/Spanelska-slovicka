@@ -1,0 +1,31 @@
+{
+  "id": "LEX-1",
+  "base": "3765f40e43e01ff39aa36ca13e3de3b0819ff63b",
+  "kind": "application",
+  "points": {
+    "LEX-01": "Minimálně 8000 aktivních ES výrazů. Wordfreq Zipf ≥ 2,50 nebo chráněná výjimka, zachovat všech 999 chráněných hesel R5. Pokrytí alespoň 90 %, adaptivní výběr 8/7/4/1 bez odsouvání opakovaných chyb.",
+    "LEX-02": "Individuálně ověřit návrhy, nejméně 294 správných překladů z 300.",
+    "LEX-03": "Přijmout alternativy oběma směry a vyloučit je z chybných možností.",
+    "LEX-04": "Gramaticky věrohodné možnosti alespoň u 285 ze 300 otázek.",
+    "LEX-05": "Doložit původ a změny, nezveřejnit interní data.",
+    "LEX-06": "Bez duplicit při dostatku položek, automatické kontroly i nezávislé jazykové posouzení.",
+    "LEX-07": "Offline aktualizace s kontrolou integrity, zachování ID, profilů, historie, statistik, záloh a běžících testů."
+  },
+  "fixes": {
+    "LEX-01": "tests/LexTest.kt",
+    "LEX-02": "tests/LexTest.kt",
+    "LEX-03": "tests/LexTest.kt",
+    "LEX-04": "tests/DistractorsTest.kt",
+    "LEX-06": "tests/LexTest.kt",
+    "LEX-07": "app/src/androidTest/java/cz/spanelskaslovicka/app/RegressionRunner.kt"
+  },
+  "checks": [
+    "registry",
+    "integrity",
+    "regressions",
+    "release-baseline",
+    "owner",
+    "audit",
+    "android"
+  ]
+}

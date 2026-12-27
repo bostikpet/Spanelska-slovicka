@@ -4,7 +4,7 @@ import java.text.Normalizer
 import java.util.Locale
 import kotlin.random.Random
 
-data class Candidate(val id: String, val progress: Progress?, val direction: String = "es-cs", val prompt: String = "")
+data class Candidate(val id: String, val progress: Progress?, val direction: String = "es-cs", val prompt: String = "", val band: Int? = null)
 object Session {
     val directions = listOf("es-cs", "cs-es", "mixed")
     val modes = listOf("choice", "write")
@@ -17,23 +17,51 @@ object Session {
                direction: String = "mixed", practice: Boolean = false,
                recent: Map<String,List<Result>> = emptyMap(),
                priority: Map<String,Int> = emptyMap(),
+               previous: Set<String> = emptySet(),
                expressions: (String) -> List<String> = { emptyList() },
                eligible: (String) -> Boolean = { true }): List<String> {
         require(direction in directions)
         val unique = items.filter { direction == "mixed" || it.direction == direction }.distinctBy { it.id }
-        fun queue(pool: List<Candidate>, limit: Int): List<Candidate> {
+        fun queue(pool: List<Candidate>, limit: Int, first: Boolean): List<Candidate> {
             val known = pool.filter { it.progress != null && (practice || it.progress.due <= day) }
                 .shuffled(random).sortedWith(compareBy({ -(priority[it.id] ?: 0) }, { it.progress!!.stage }, { it.progress!!.due }))
             if (practice) return known
             val level = Adaptive.target(pool.mapNotNull { it.progress?.stage },recent[pool.first().direction].orEmpty())
             val fresh = Adaptive.rank(pool.filter { it.progress==null }.shuffled(random),level,
                 if (pool.first().id.startsWith("pack_")) emptySet() else everyday)
+            if (pool.any { it.band!=null }) {
+                // Older overdue mistakes and repeated confusions outrank variety.
+                val (errors,reviews)=known.partition { (priority[it.id] ?: 0)>0 }
+                val urgent=errors.sortedWith(compareBy<Candidate>(
+                    { -(day-it.progress!!.due).coerceAtLeast(0) },
+                    { -(priority[it.id] ?: 0) }, { it.id in previous }))
+                val rotated=fresh.sortedBy { it.id in previous }
+                val common=rotated.filter { it.band==2 }
+                val extra=rotated.filter { it.band==1 }
+                val n=if (limit==20) 7 else if (first) 4 else 3
+                val slots=listOf(limit*2/5,n,limit/5,limit-limit*3/5-n)
+                val selected=linkedSetOf<Candidate>()
+                val reserved=mutableSetOf<String>()
+                val review=reviews.sortedBy { it.id in previous }
+                for ((i,group) in listOf(urgent,common,review,extra).withIndex()) {
+                    var count=0
+                    for (item in group) {
+                        if (count==slots[i]) break
+                        val keys=(expressions(item.id)+item.prompt).map(Adaptive::identity).filter(String::isNotBlank)
+                        if (keys.any { it in reserved } || !eligible(item.id)) continue
+                        reserved.addAll(keys)
+                        selected.add(item)
+                        count++
+                    }
+                }
+                return selected.toList()+(urgent+review+rotated).filterNot { it in selected }
+            }
             val dueSlots = limit * 4 / 5
             return known.take(dueSlots) + fresh.take(limit - dueSlots) + known.drop(dueSlots) + fresh.drop(limit - dueSlots)
         }
         val groups = unique.groupBy { it.direction }.values
         if (groups.isEmpty()) return emptyList()
-        val queues = groups.shuffled(random).map { queue(it,20 / groups.size).iterator() }
+        val queues = groups.shuffled(random).mapIndexed { i,g -> queue(g,20 / groups.size,i==0).iterator() }
         val prompts = mutableSetOf<String>()
         val entries = mutableSetOf<String>()
         val result = mutableListOf<String>()

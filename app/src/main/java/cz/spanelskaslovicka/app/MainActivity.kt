@@ -338,6 +338,9 @@ class MainActivity : Activity() {
         button("Zdroje a licence") {
             screen()
             label("Zdroje a licence",26f)
+            store.profile().optJSONObject("lex")?.let {
+                label("Slovník v"+it.getInt("version")+" · "+it.getString("source")+"\n"+it.getString("license"),16f)
+            }
             button("Domů") { home() }
             for ((id,title) in store.books.titles) {
                 val credits = store.books.credits(id)
@@ -378,7 +381,10 @@ class MainActivity : Activity() {
             .setCancelable(false).show()
         Thread {
             val result = runCatching {
-                checkNotNull(contentResolver.openInputStream(uri)).use { Packages.importZip(profile,it) }
+                checkNotNull(contentResolver.openInputStream(uri)).use { Packages.importZip(profile,it) }.also {
+                    if (it.optJSONObject("lex")?.optInt("version")!=profile.optJSONObject("lex")?.optInt("version"))
+                        store.lexicon.validate(it)
+                }
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
@@ -387,6 +393,19 @@ class MainActivity : Activity() {
                 val updated = result.getOrNull()
                 if (updated == null) {
                     notice("Import se nezdařil. Zkontroluj formát, verzi a integritu balíčku.")
+                    return@runOnUiThread
+                }
+                val lex=updated.optJSONObject("lex")
+                if (lex!=null && lex.getInt("version")!=profile.optJSONObject("lex")?.optInt("version")) {
+                    if (store.active()!=null) {
+                        notice("Před aktualizací slovníku dokonči rozpracovaný test.")
+                        return@runOnUiThread
+                    }
+                    confirm("Aktualizovat obecný slovník?", "Verze "+lex.getInt("version")+" · "+lex.getString("source")+
+                        "\nPoužij pouze důvěryhodný soubor. Předchozí doplněk bude nahrazen. Historie zůstane uložená.", "Nainstalovat") {
+                        runCatching { store.saveProfile(updated) }.onSuccess { recreate() }
+                            .onFailure { notice("Slovník nelze aktualizovat.") }
+                    }
                     return@runOnUiThread
                 }
                 val before = profile.optJSONArray("packages") ?: org.json.JSONArray()
