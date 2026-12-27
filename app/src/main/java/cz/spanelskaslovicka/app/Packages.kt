@@ -168,7 +168,8 @@ internal object Packages {
     internal fun lex(profile: JSONObject, base: List<Term>, hash: String, archive: Set<String>, reduction: Set<String>): Lex {
         if (!profile.has("lex")) return Lex(base,archive=archive,reduction=reduction)
         val data=profile.getJSONObject("lex")
-        require(data.length()==6 && data.get("base")==hash && (data.get("version") as Int)>0)
+        if (data.get("base")!=hash) throw Rejected("Doplněk je určen pro jinou základní databázi.")
+        require(data.length()==6 && (data.get("version") as Int)>0)
         text(data.get("source"),256)
         text(data.get("license"),4096)
         val corrections=data.getJSONArray("changes")
@@ -188,7 +189,10 @@ internal object Packages {
             val row=bands.getJSONArray(i)
             require(row.length()==2 && frequency.put(text(row.get(0),128),row.get(1) as Int)==null)
         }
-        return Lex(base,changes,frequency,archive,reduction)
+        return try { Lex(base,changes,frequency,archive,reduction) }
+        catch (_: IllegalArgumentException) {
+            throw Rejected("Nesouhlasí hesla, opravy nebo pásma. Vrstva musí pokrýt alespoň 90 % aktivních hesel.")
+        }
     }
 
     fun validate(profile: JSONObject): Map<String,JSONObject> {
@@ -203,16 +207,39 @@ internal object Packages {
             require(result.put(key,source)==null)
             val lang = source.getJSONObject("language")
             val metadata = listOf("name","sample","voices","theme").map { lang.get(it).toString() }
-            require(languages.getOrPut(lang.getString("id")) { metadata } == metadata)
+            if (languages.getOrPut(lang.getString("id")) { metadata } != metadata)
+                throw Rejected("Zdroje téhož jazyka mají rozdílné nastavení jazyka nebo hlasů.")
         }
         return result
     }
 
+    class Rejected(message: String): IllegalArgumentException(message)
+
+    fun coverage(layer: JSONObject?, lex: Lex): String {
+        val total = lex.terms.mapTo(hashSetOf()) { it.es }.size
+        val count = lex.frequency.size
+        val rows = layer?.getJSONArray("bands")?.length() ?: 0
+        val status = if (rows==0) "nenainstalována" else "aktivní"
+        val version = if (layer==null) "" else " · doplněk v"+layer.getInt("version")
+        val percent = String.format(Locale.forLanguageTag("cs"),"%.2f",100.0*count/total.coerceAtLeast(1))
+        return "Frekvenční vrstva: $status$version\nZáznamů: $rows · pokrytí $count z $total ($percent %)"
+    }
+
+    private fun newer(version: Int, installed: Int) {
+        require(version>0)
+        if (version==installed) throw Rejected("Verze $version už je nainstalovaná.")
+        if (version<installed) throw Rejected("Starší verze $version nemůže nahradit verzi $installed.")
+    }
+
     fun importZip(profile: JSONObject, input: InputStream): JSONObject {
-        val root=parse(payload(input))
+        val bytes = try { payload(input) }
+            catch (_: java.util.zip.ZipException) { throw Rejected("Poškozený ZIP nebo nesouhlasí CRC.") }
+            catch (_: IllegalArgumentException) { throw Rejected("Neplatný ZIP, velikost nebo kontrolní součet SHA-256.") }
+        val root = try { parse(bytes) }
+            catch (_: Exception) { throw Rejected("Neplatný JSON nebo nepodporovaná verze formátu.") }
         if (root.has("lex")) {
             val layer=root.getJSONObject("lex")
-            require((layer.get("version") as Int) > (profile.optJSONObject("lex")?.getInt("version") ?: 0))
+            newer(layer.get("version") as Int,profile.optJSONObject("lex")?.getInt("version") ?: 0)
             return JSONObject(profile.toString()).put("lex",layer)
         }
         val incoming = root.list("sources",64)
@@ -227,9 +254,10 @@ internal object Packages {
         for (i in 0 until incoming.length()) {
             val s = incoming.getJSONObject(i)
             val key = s.get("package_id") as String
-            require(seen.add(key))
+            if (!seen.add(key)) throw Rejected("Opakovaný identifikátor zdroje.")
             merged[key]?.let { old ->
-                require(old.get("kind")==s.get("kind") && (s.get("version") as Int)>old.getInt("version"))
+                if (old.get("kind")!=s.get("kind")) throw Rejected("Nelze změnit druh existujícího zdroje.")
+                newer(s.get("version") as Int,old.getInt("version"))
             }
             merged[key] = s
         }

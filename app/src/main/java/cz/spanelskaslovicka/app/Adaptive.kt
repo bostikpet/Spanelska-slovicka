@@ -49,7 +49,9 @@ internal object Adaptive {
         val exposure = (recent.size + stages.size).coerceAtMost(120)
         val success = (recent.sumOf { if (it==Result.CORRECT) 1.0 else if (it==Result.PARTIAL) 0.5 else 0.0 }+2)/(recent.size+4)
         val mastery = stages.average().takeIf { it.isFinite() } ?: 0.0
-        return ((exposure/12.0 + mastery*2) * success).toInt().coerceIn(0,18)
+        // Five targets in the same units as rank(). Recompute in both directions.
+        val score = (exposure/12.0 + mastery*2) * success
+        return ((score + 2) / 4).toInt().coerceIn(0,4) * 4
     }
 
     // Document frequency in this training pool only, not a population frequency.

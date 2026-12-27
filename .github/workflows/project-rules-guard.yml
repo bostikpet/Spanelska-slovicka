@@ -22,7 +22,7 @@ jobs:
       - name: Verify approved AGENTS.md
         shell: bash
         run: |
-          test "$(git hash-object AGENTS.md)" = 'fcd23ac9ca90c55c7272497fc26870bc300a6dce'
+          test "$(git hash-object AGENTS.md)" = '3b1eccb6bf11950dba55454ca182e69b2e6985ec'
       - name: Validate registry, negative controls and public evidence
         env:
           GH_TOKEN: ${{ github.token }}

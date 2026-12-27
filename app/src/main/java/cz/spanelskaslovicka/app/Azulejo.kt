@@ -21,7 +21,7 @@ internal class Azulejo(
     private fun dp(n: Int) = (n * host.resources.displayMetrics.density).roundToInt()
     private fun color(hex: String) = Color.parseColor("#$hex")
     val ink = color(if (night) "DBE9FF" else "163869")
-    private val paper = color(if (night) "101B2B" else "FFFBEF")
+    val paper = color(if (night) "101B2B" else "FFFBEF")
     private val surface = color(if (night) "192D46" else "FFFFFF")
     private val selected = color(if (night) "254873" else "E4EDF9")
     private val edge = color(if (night) "627FA1" else "B1C2D6")

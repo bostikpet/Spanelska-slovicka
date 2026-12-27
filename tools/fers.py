@@ -52,9 +52,22 @@ def inventory():
         result[f] = sha(p.read_bytes())
     return result
 
+FINAL_IDS = ({f"K{i:02}" for i in range(1,15)} |
+             {f"LEX-{i:02}" for i in range(1,8)} | {"RULE-023"})
+# Owner decision 2026-12-27. No other deferral is authorized.
+EXCEPTIONS = {"K04":"deferred","K08":"deferred","K11":"deferred","K13":"investigation_only"}
+
+def completion(task, current, proofs):
+    require(set(proofs)==FINAL_IDS and FINAL_IDS<=task["points"].keys(),"Neúplný rozsah 1.0")
+    for key in FINAL_IDS:
+        require(current.get(key)==EXCEPTIONS.get(key,"implemented") and proofs[key],
+                "Chybí splnění nebo důkaz "+key)
+    if task["kind"]=="release":
+        require("docs/LEX-device.md" in proofs["LEX-07"],"Chybí protokol importu na telefonu")
+
 def current_k(data, task, old=None):
     """Replay the immutable baseline and append-only stage evidence."""
-    items={r["id"]:r for r in data["requirements"] if r["source"]==K_SOURCE}
+    items={r["id"]:r for r in data["requirements"] if r["id"] in FINAL_IDS}
     current={key:r["status"] for key,r in items.items()}
     history=data["statusHistory"]
     prior=old["statusHistory"] if old else []
@@ -75,8 +88,12 @@ def current_k(data, task, old=None):
             require(event["to"]==targets.get(key) and key in targets,"Neschválený cíl etapy")
             assigned[key]=event["evidence"]
         if event["to"]!=current[key]:
-            require(items[key]["approval"]=="approved" and event["to"] in ("missing","partial","implemented"),
-                    "Nepovolená změna stavu K")
+            ordinary = (items[key].get("approval")=="approved" and
+                        event["to"] in ("missing","partial","implemented"))
+            final = (stage=="FINAL-1" and key in {"K08","K14","RULE-023"} |
+                     {f"LEX-{n:02}" for n in range(1,8)} and
+                     event["to"]==EXCEPTIONS.get(key,"implemented"))
+            require(ordinary or final,"Nepovolená změna stavu "+key)
         proof=event["evidence"]
         require(isinstance(proof,dict) and proof,"Chybí důkaz změny")
         if stage==task["id"]:
@@ -88,6 +105,8 @@ def current_k(data, task, old=None):
                         and sha(p.read_bytes())==digest,"Neplatný důkaz změny "+key)
         current[key]=event["to"]
     require(assigned.keys()==targets.keys(),"Chybí evidence přiřazeného K")
+    if task["id"]=="FINAL-1" or task["kind"]=="release":
+        completion(task,current,assigned)
     return current,assigned
 
 def validate(data, task, state, old=None):

@@ -58,8 +58,19 @@ def install(apk):
         raise RuntimeError("APK installation failed")
 
 
-def snapshot(name, landmark="PetFerda – Klábosník"):
+def snapshot(name, landmark="Klábosník"):
     find(landmark)
+    dump = adb("exec-out", "cat", "/data/local/tmp/test-screen.xml")
+    nodes = ET.fromstring(dump[dump.index("<hierarchy"):dump.index("</hierarchy>")+12])
+    version = next(n for n in nodes.iter("node") if re.fullmatch(r"1[.]0 [(][1-9][0-9]*[)]",n.get("text","")))
+    bounds = lambda n: list(map(int,re.findall(r"-?\d+",n.get("bounds",""))))
+    frame = bounds(next(nodes.iter("node")))
+    x,y,right,bottom = bounds(version)
+    if not (x < right == frame[2] and y < bottom <= frame[3]):
+        raise RuntimeError("APK footer outside screen")
+    for node in nodes.iter("node"):
+        if node.get("clickable")=="true" and bounds(node)[1]<bottom and bounds(node)[3]>y and node.get("package")==PACKAGE:
+            raise RuntimeError("Control overlaps APK footer")
     os.makedirs("screenshots", exist_ok=True)
     png = subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=20)
     if not png.startswith(b"\x89PNG"):
@@ -236,7 +247,7 @@ def main(apk):
         if "Přehrát španělsky" not in adb("exec-out","cat","/data/local/tmp/test-screen.xml"):
             raise RuntimeError("No speaker after grading")
         tap("Domů")
-        find("PetFerda – Klábosník")
+        find("Klábosník")
     shell("settings", "put", "system", "font_scale", "1.3")
     shell("wm", "density", "520")
     shell("am", "force-stop", PACKAGE)
